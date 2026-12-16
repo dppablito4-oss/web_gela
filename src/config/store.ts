@@ -12,8 +12,8 @@ export const STORE_CONFIG = {
   pickupAddress: 'Frente a la UNHEVAL, Jirón Monseñor Sardiñas N.º 112',
   pickupNote: 'Recojo exclusivo en tienda (frente a la UNHEVAL).',
   paymentRestrictionNote:
-    'Medios de pago aceptados: Efectivo, Yape o Plin. No aceptamos transferencias bancarias ni tarjetas.',
-  whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) || '51900000000',
+    'Medios de pago aceptados: Efectivo, Yape o Plin.',
+  whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) || '51918165428',
 };
 
 export const PAYMENT_METHODS: PaymentMethodOption[] = [

@@ -1,24 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AdminCmsModal } from './components/AdminCmsModal';
-import { CartDrawer } from './components/CartDrawer';
+import { useMemo, useState } from 'react';
 import { CategoryPills } from './components/CategoryPills';
 import { FilterBar } from './components/FilterBar';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { StoreIcon } from './components/StoreIcon';
 import { ProductGrid } from './components/ProductGrid';
 import { ProductModal } from './components/ProductModal';
-import { ServicesSection } from './components/ServicesSection';
-import { CATEGORIES, CATEGORY_MAP } from './data/categories';
-import { PRODUCTS as DEFAULT_PRODUCTS } from './data/products';
+import { CATEGORIES } from './data/categories';
+import { DEMO_PRODUCTS } from './data/demoCatalog';
+import { CATEGORY_FEATURES } from './data/storefront';
 import { useTheme } from './hooks/useTheme';
-import {
-  deleteProductRecord,
-  fetchCatalogProducts,
-  resetLocalCatalog,
-  saveProductRecord,
-} from './services/catalogService';
-import type { CartItem, CategoryId, FilterState, Product } from './types/product';
+import type { CategoryId, FilterState, Product, SortOption } from './types/product';
 import { filterAndSortProducts } from './utils/filterProducts';
 
 const INITIAL_FILTERS: FilterState = {
@@ -29,237 +22,131 @@ const INITIAL_FILTERS: FilterState = {
   sortBy: 'featured',
 };
 
-const CART_STORAGE_KEY = 'copias-gela-cart-v1';
+const bestSellers = DEMO_PRODUCTS.filter((product) => product.featured);
 
-function loadSavedCart(): CartItem[] {
-  try {
-    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as CartItem[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function goToCatalog() {
+  document.getElementById('catalogo')?.scrollIntoView();
+  document.getElementById('catalog-heading')?.focus({ preventScroll: true });
 }
 
-export function App() {
+export default function App() {
   const { theme, toggleTheme } = useTheme();
-  const [products, setProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
-  const [catalogSource, setCatalogSource] = useState<'supabase' | 'local'>('local');
-  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [cartItems, setCartItems] = useState<CartItem[]>(loadSavedCart);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const products = useMemo(() => filterAndSortProducts(DEMO_PRODUCTS, filters), [filters]);
+  const hasFilters = Boolean(filters.search.trim()) || filters.category !== 'all'
+    || filters.priceRange !== 'all' || filters.sortBy !== 'featured';
 
-  useEffect(() => {
-    let active = true;
-    void fetchCatalogProducts().then((result) => {
-      if (!active) return;
-      setProducts(result.products);
-      setCatalogSource(result.source);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
-    } catch {
-      // Ignora si el navegador restringe localStorage
-    }
-  }, [cartItems]);
-
-  const countsByCategory = useMemo(() => {
-    const counts: Record<CategoryId | 'all', number> = {
-      all: products.length,
-      cuadernos: 0,
-      escritura: 0,
-      arte: 0,
-      papeleria: 0,
-      escolares: 0,
-      oficina: 0,
-    };
-
-    for (const product of products) {
-      counts[product.category] += 1;
-    }
-
-    return counts;
-  }, [products]);
-
-  const filteredProducts = useMemo(
-    () => filterAndSortProducts(products, filters),
-    [products, filters],
-  );
-
-  const totalCartUnits = useMemo(
-    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
-    [cartItems],
-  );
-
-  const hasActiveFilters =
-    filters.search.trim().length > 0 ||
-    filters.category !== 'all' ||
-    filters.priceRange !== 'all' ||
-    filters.onlyInStock ||
-    filters.sortBy !== 'featured';
-
-  const activeCategoryDescription =
-    filters.category === 'all'
-      ? 'Explora cuadernos, escritura, arte, papelería (Report y Milenium), útiles escolares y oficina.'
-      : CATEGORY_MAP[filters.category]?.description;
-
-  const handleResetFilters = () => {
-    setFilters(INITIAL_FILTERS);
-  };
-
-  const handleAddToCart = (newItem: CartItem) => {
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.key === newItem.key);
-      if (existing) {
-        return prev.map((item) =>
-          item.key === newItem.key
-            ? { ...item, quantity: item.quantity + newItem.quantity }
-            : item,
-        );
-      }
-      return [...prev, newItem];
-    });
-  };
-
-  const handleUpdateQuantity = (key: string, quantity: number) => {
-    if (quantity <= 0) {
-      setCartItems((prev) => prev.filter((item) => item.key !== key));
-      return;
-    }
-    setCartItems((prev) =>
-      prev.map((item) => (item.key === key ? { ...item, quantity } : item)),
-    );
-  };
-
-  const handleRemoveItem = (key: string) => {
-    setCartItems((prev) => prev.filter((item) => item.key !== key));
-  };
-
-  const handleSaveProduct = async (product: Product) => {
-    const result = await saveProductRecord(product, products);
-    setProducts(result.products);
-    setCatalogSource(result.savedTo);
-  };
-
-  const handleDeleteProduct = async (productId: string) => {
-    const result = await deleteProductRecord(productId, products);
-    setProducts(result.products);
-    setCatalogSource(result.savedTo);
-  };
-
-  const handleResetCatalog = () => {
-    setProducts(resetLocalCatalog());
+  const resetFilters = () => setFilters(INITIAL_FILTERS);
+  const openCategory = (category: CategoryId) => {
+    setFilters({ ...INITIAL_FILTERS, category });
+    goToCatalog();
   };
 
   return (
-    <>
-      <a href="#catalogo" className="skip-link">
-        Saltar al catálogo
-      </a>
-
+    <div id="inicio">
+      <a href="#catalogo" className="skip-link">Saltar al catálogo</a>
       <Header
         search={filters.search}
-        onSearchChange={(search) => setFilters((prev) => ({ ...prev, search }))}
+        onSearchChange={(search) => setFilters((current) => ({ ...current, search }))}
+        onSearchSubmit={goToCatalog}
         theme={theme}
         onToggleTheme={toggleTheme}
-        cartCount={totalCartUnits}
-        onOpenCart={() => setIsCartOpen(true)}
-        onOpenAdmin={() => setIsAdminOpen(true)}
       />
+      <main className="container">
+        <Hero />
 
-      <main>
-        <Hero
-          onSelectQuickCategory={(category) =>
-            setFilters((prev) => ({ ...prev, category }))
-          }
-        />
-
-        <section id="catalogo" className="catalog-section" aria-labelledby="catalog-heading">
-          <div className="container">
-            <div className="section-header">
-              <div>
-                <h2 id="catalog-heading" className="section-title">
-                  Catálogo de librería
-                </h2>
-                <p className="section-subtitle">{activeCategoryDescription}</p>
-              </div>
-            </div>
-
-            <CategoryPills
-              categories={CATEGORIES}
-              selectedCategory={filters.category}
-              countsByCategory={countsByCategory}
-              onSelectCategory={(category) =>
-                setFilters((prev) => ({ ...prev, category }))
-              }
-            />
-
-            <FilterBar
-              priceRange={filters.priceRange}
-              onlyInStock={filters.onlyInStock}
-              sortBy={filters.sortBy}
-              totalResults={filteredProducts.length}
-              totalCatalog={products.length}
-              hasActiveFilters={hasActiveFilters}
-              onPriceRangeChange={(priceRange) =>
-                setFilters((prev) => ({ ...prev, priceRange }))
-              }
-              onOnlyInStockChange={(onlyInStock) =>
-                setFilters((prev) => ({ ...prev, onlyInStock }))
-              }
-              onSortByChange={(sortBy) => setFilters((prev) => ({ ...prev, sortBy }))}
-              onResetFilters={handleResetFilters}
-            />
-
-            <ProductGrid
-              products={filteredProducts}
-              searchQuery={filters.search}
-              onSelectProduct={setSelectedProduct}
-              onResetFilters={handleResetFilters}
-            />
+        <section id="categorias" className="store-section" aria-labelledby="categories-heading">
+          <div className="section-heading">
+            <h2 id="categories-heading">Explora por categoría</h2>
           </div>
+          <ul className="category-features">
+            {CATEGORY_FEATURES.map(({ category, title, image }) => (
+              <li key={category}>
+                <button type="button" className={`category-feature feature-${category}`} onClick={() => openCategory(category)}>
+                  <span>
+                    <strong>{title}</strong>
+                    <span className="feature-arrow"><StoreIcon name="arrow" size={17} /></span>
+                  </span>
+                  <img src={`${import.meta.env.BASE_URL}images/${image}`} width="360" height="360" alt="" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <CategoryPills
+            categories={CATEGORIES}
+            selected={filters.category}
+            onSelect={openCategory}
+          />
         </section>
 
-        <ServicesSection onAddExamToCart={handleAddToCart} />
+        <section id="mas-vendidos" className="store-section" aria-labelledby="best-sellers-heading">
+          <div className="section-heading">
+            <div>
+              <h2 id="best-sellers-heading">Los más vendidos</h2>
+              <p>Una selección para volver a clases o renovar tu escritorio.</p>
+            </div>
+            <a className="text-link" href="#catalogo" onClick={resetFilters}>Ver catálogo</a>
+          </div>
+          <ProductGrid products={bestSellers} onSelectProduct={setSelectedProduct} />
+        </section>
+
+        <section id="catalogo" className="store-section catalog-section" aria-labelledby="catalog-heading">
+          <div className="section-heading">
+            <div>
+              <h2 id="catalog-heading" tabIndex={-1}>Catálogo</h2>
+              <p>Encuentra tus útiles, materiales y artículos de oficina.</p>
+            </div>
+          </div>
+          <div className="catalog-layout">
+            <FilterBar
+              category={filters.category}
+              priceRange={filters.priceRange}
+              hasFilters={hasFilters && products.length > 0}
+              onCategoryChange={(category) => setFilters((current) => ({ ...current, category }))}
+              onPriceRangeChange={(priceRange) => setFilters((current) => ({ ...current, priceRange }))}
+              onReset={() => {
+                resetFilters();
+                goToCatalog();
+              }}
+            />
+            <div className="catalog-results">
+              <div className="results-toolbar">
+                <p className="results-count" role="status">
+                  {products.length === 1 ? '1 producto' : `${products.length} productos`}
+                  {filters.search.trim() && ` para “${filters.search.trim()}”`}
+                </p>
+                <div className="catalog-field results-sort">
+                  <label htmlFor="catalog-sort">Ordenar por</label>
+                  <select id="catalog-sort" value={filters.sortBy} onChange={(event) => {
+                    const sortBy = event.currentTarget.value as SortOption;
+                    setFilters((current) => ({ ...current, sortBy }));
+                  }}>
+                    <option value="featured">Destacados</option>
+                    <option value="price-asc">Menor precio</option>
+                    <option value="price-desc">Mayor precio</option>
+                    <option value="name-asc">Nombre de A a Z</option>
+                  </select>
+                </div>
+              </div>
+              {products.length > 0 ? (
+                <ProductGrid products={products} onSelectProduct={setSelectedProduct} />
+              ) : (
+                <div className="empty-state">
+                  <h3>No encontramos productos</h3>
+                  <p>Prueba otra búsqueda o limpia los filtros para ver todo el catálogo.</p>
+                  <button type="button" className="button button-primary" onClick={() => {
+                    resetFilters();
+                    goToCatalog();
+                  }}>Limpiar filtros</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
       </main>
-
       <Footer />
-
-      <ProductModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-        onAddToCart={handleAddToCart}
-      />
-
-      <CartDrawer
-        isOpen={isCartOpen}
-        items={cartItems}
-        onClose={() => setIsCartOpen(false)}
-        onUpdateQuantity={handleUpdateQuantity}
-        onRemoveItem={handleRemoveItem}
-        onClearCart={() => setCartItems([])}
-      />
-
-      <AdminCmsModal
-        isOpen={isAdminOpen}
-        products={products}
-        catalogSource={catalogSource}
-        onClose={() => setIsAdminOpen(false)}
-        onSaveProduct={handleSaveProduct}
-        onDeleteProduct={handleDeleteProduct}
-        onResetCatalog={handleResetCatalog}
-      />
-    </>
+      {selectedProduct && <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />}
+    </div>
   );
 }
-
-export default App;

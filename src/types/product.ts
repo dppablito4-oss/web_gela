@@ -36,6 +36,7 @@ export interface Product {
   category: CategoryId;
   brand: string;
   price: number;
+  previousPrice?: number;
   unit: string;
   shortDescription: string;
   description: string;

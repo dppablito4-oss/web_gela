@@ -1,42 +1,28 @@
 import type { Category, CategoryId } from '../types/product';
+import { StoreIcon } from './StoreIcon';
 
 interface CategoryPillsProps {
   categories: Category[];
-  selectedCategory: CategoryId | 'all';
-  countsByCategory: Record<CategoryId | 'all', number>;
-  onSelectCategory: (category: CategoryId | 'all') => void;
+  selected: CategoryId | 'all';
+  onSelect: (category: CategoryId) => void;
 }
 
-export function CategoryPills({
-  categories,
-  selectedCategory,
-  countsByCategory,
-  onSelectCategory,
-}: CategoryPillsProps) {
+export function CategoryPills({ categories, selected, onSelect }: CategoryPillsProps) {
   return (
-    <div className="category-strip" role="group" aria-label="Filtrar por categoría">
-      <button
-        type="button"
-        className="category-pill"
-        aria-pressed={selectedCategory === 'all'}
-        onClick={() => onSelectCategory('all')}
-      >
-        <span>Todos</span>
-        <span className="pill-count">{countsByCategory.all}</span>
-      </button>
-
+    <ul className="category-grid">
       {categories.map((category) => (
-        <button
-          key={category.id}
-          type="button"
-          className="category-pill"
-          aria-pressed={selectedCategory === category.id}
-          onClick={() => onSelectCategory(category.id)}
-        >
-          <span>{category.label}</span>
-          <span className="pill-count">{countsByCategory[category.id] ?? 0}</span>
-        </button>
+        <li key={category.id}>
+          <button
+            type="button"
+            className={`category-tile category-${category.id}`}
+            aria-pressed={selected === category.id}
+            onClick={() => onSelect(category.id)}
+          >
+            <span className="category-icon"><StoreIcon name={category.id} size={17} /></span>
+            <span>{category.shortLabel}</span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

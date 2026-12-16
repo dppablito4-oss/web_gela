@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { CATEGORIES } from '../data/categories';
 import { DEFAULT_COLOR_PALETTE } from '../data/variants';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { CategoryId, ColorVariant, OptionVariant, Product } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import { ProductImage } from './ProductImage';
@@ -10,6 +11,7 @@ interface AdminCmsModalProps {
   isOpen: boolean;
   products: Product[];
   catalogSource: 'supabase' | 'local';
+  catalogError?: string;
   onClose: () => void;
   onSaveProduct: (product: Product) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
@@ -43,6 +45,7 @@ export function AdminCmsModal({
   isOpen,
   products,
   catalogSource,
+  catalogError,
   onClose,
   onSaveProduct,
   onDeleteProduct,
@@ -57,6 +60,19 @@ export function AdminCmsModal({
   const [optionInput, setOptionInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [session, setSession] = useState<Session | null>();
+  const [authFeedback, setAuthFeedback] = useState('');
+  const [authPending, setAuthPending] = useState(false);
+  const canEdit = !isSupabaseConfigured
+    || (session?.user.is_anonymous === false && session.user.app_metadata.copias_gela_admin === true);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      setSession(currentSession);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,6 +100,53 @@ export function AdminCmsModal({
   );
 
   if (!isOpen) return null;
+
+  const handleSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) return;
+    const form = new FormData(event.currentTarget);
+    setAuthPending(true);
+    setAuthFeedback('');
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: String(form.get('email')).trim(),
+        password: String(form.get('password')),
+      });
+      if (error) setAuthFeedback('No se pudo iniciar sesión. Verifica tus datos e inténtalo de nuevo.');
+    } finally {
+      setAuthPending(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    setAuthPending(true);
+    setAuthFeedback('');
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) setAuthFeedback('No se pudo cerrar la sesión.');
+    } finally {
+      setAuthPending(false);
+    }
+  };
+
+  const handleDelete = async (productId: string) => {
+    if (saving) return;
+    setSaving(true);
+    setFeedback('');
+    try {
+      await onDeleteProduct(productId);
+      if (draft.id === productId) {
+        setDraft(createEmptyProduct(selectedCategory));
+        setIsEditingExisting(false);
+      }
+      setFeedback('Producto eliminado del catálogo.');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo eliminar el producto.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleSelectCategory = (category: CategoryId) => {
     setSelectedCategory(category);
@@ -149,6 +212,7 @@ export function AdminCmsModal({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     if (!draft.name.trim()) {
       setFeedback('Ingresa el nombre del producto antes de guardar.');
       return;
@@ -182,6 +246,8 @@ export function AdminCmsModal({
       );
       setDraft(createEmptyProduct(selectedCategory));
       setIsEditingExisting(false);
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo guardar el producto.');
     } finally {
       setSaving(false);
     }
@@ -246,6 +312,38 @@ export function AdminCmsModal({
           </button>
         </div>
 
+        {catalogError && <p role="status">{catalogError}</p>}
+        {isSupabaseConfigured && (
+          <div className="cms-form">
+            {session === undefined && <p role="status">Comprobando sesión…</p>}
+            {session === null && (
+              <form className="cms-form-grid" onSubmit={handleSignIn}>
+                <div className="form-field">
+                  <label className="filter-label" htmlFor="cms-email">Correo de administrador</label>
+                  <input className="text-input" id="cms-email" name="email" type="email" autoComplete="username" required />
+                </div>
+                <div className="form-field">
+                  <label className="filter-label" htmlFor="cms-password">Contraseña</label>
+                  <input className="text-input" id="cms-password" name="password" type="password" autoComplete="current-password" required />
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={authPending}>
+                  {authPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
+                </button>
+              </form>
+            )}
+            {session && (
+              <div className="cms-panel-bar">
+                <p>{canEdit ? session.user.email : 'Esta cuenta no tiene acceso al CMS de Copias Gela.'}</p>
+                <button type="button" className="btn btn-secondary" disabled={authPending || saving} onClick={() => void handleSignOut()}>
+                  Cerrar sesión
+                </button>
+              </div>
+            )}
+            {authFeedback && <p role="alert">{authFeedback}</p>}
+          </div>
+        )}
+
+        {canEdit && <>
         <div className="category-strip" role="tablist" aria-label="Categorías del CMS">
           {CATEGORIES.map((cat) => {
             const count = products.filter((p) => p.category === cat.id).length;
@@ -305,7 +403,8 @@ export function AdminCmsModal({
                     <button
                       type="button"
                       className="btn-link-danger"
-                      onClick={() => void onDeleteProduct(item.id)}
+                      disabled={saving}
+                      onClick={() => void handleDelete(item.id)}
                     >
                       Eliminar
                     </button>
@@ -314,7 +413,7 @@ export function AdminCmsModal({
               ))}
             </ul>
 
-            {catalogSource === 'local' && (
+            {!isSupabaseConfigured && (
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -584,6 +683,7 @@ export function AdminCmsModal({
             </div>
           </form>
         </div>
+        </>}
       </div>
     </div>
   );

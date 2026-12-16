@@ -3,6 +3,8 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { ColorVariant, OptionVariant, Product, ProductSpec } from '../types/product';
 
 const LOCAL_CATALOG_KEY = 'copias-gela-cms-products-v1';
+const CLOUD_CATALOG_KEY = 'copias-gela-cloud-products-v1';
+const PRODUCTS_TABLE = 'copias_gela_products';
 
 interface SupabaseProductRow {
   id: string;
@@ -71,20 +73,20 @@ function toSupabaseRow(product: Product): SupabaseProductRow {
   };
 }
 
-function readLocalCatalog(): Product[] {
+function readLocalCatalog(key = LOCAL_CATALOG_KEY): Product[] {
   try {
-    const raw = window.localStorage.getItem(LOCAL_CATALOG_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return DEFAULT_PRODUCTS;
     const parsed = JSON.parse(raw) as Product[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PRODUCTS;
+    return Array.isArray(parsed) ? parsed : DEFAULT_PRODUCTS;
   } catch {
     return DEFAULT_PRODUCTS;
   }
 }
 
-function writeLocalCatalog(products: Product[]): void {
+function writeLocalCatalog(products: Product[], key = LOCAL_CATALOG_KEY): void {
   try {
-    window.localStorage.setItem(LOCAL_CATALOG_KEY, JSON.stringify(products));
+    window.localStorage.setItem(key, JSON.stringify(products));
   } catch {
     // Ignora si el almacenamiento está restringido
   }
@@ -97,20 +99,22 @@ export async function fetchCatalogProducts(): Promise<{
 }> {
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase
-      .from('products')
+      .from(PRODUCTS_TABLE)
       .select('*')
       .order('created_at', { ascending: true });
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
+      const products = (data as SupabaseProductRow[]).map(fromSupabaseRow);
+      writeLocalCatalog(products, CLOUD_CATALOG_KEY);
       return {
-        products: (data as SupabaseProductRow[]).map(fromSupabaseRow),
+        products,
         source: 'supabase',
       };
     }
 
     if (error) {
       return {
-        products: readLocalCatalog(),
+        products: readLocalCatalog(CLOUD_CATALOG_KEY),
         source: 'local',
         error: `No se pudo leer Supabase (${error.message}). Se muestra el catálogo local.`,
       };
@@ -126,25 +130,19 @@ export async function fetchCatalogProducts(): Promise<{
 export async function saveProductRecord(
   product: Product,
   currentProducts: Product[],
-): Promise<{ products: Product[]; savedTo: 'supabase' | 'local'; error?: string }> {
+): Promise<{ products: Product[]; savedTo: 'supabase' | 'local' }> {
   const exists = currentProducts.some((item) => item.id === product.id);
   const nextProducts = exists
     ? currentProducts.map((item) => (item.id === product.id ? product : item))
     : [product, ...currentProducts];
 
-  writeLocalCatalog(nextProducts);
-
   if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from('products').upsert(toSupabaseRow(product));
-    if (error) {
-      return {
-        products: nextProducts,
-        savedTo: 'local',
-        error: `Guardado localmente, pero falló Supabase: ${error.message}`,
-      };
-    }
+    const { error } = await supabase.from(PRODUCTS_TABLE).upsert(toSupabaseRow(product));
+    if (error) throw new Error(`No se pudo guardar en Supabase: ${error.message}`);
+    writeLocalCatalog(nextProducts, CLOUD_CATALOG_KEY);
     return { products: nextProducts, savedTo: 'supabase' };
   }
+  writeLocalCatalog(nextProducts);
 
   return { products: nextProducts, savedTo: 'local' };
 }
@@ -152,21 +150,15 @@ export async function saveProductRecord(
 export async function deleteProductRecord(
   productId: string,
   currentProducts: Product[],
-): Promise<{ products: Product[]; savedTo: 'supabase' | 'local'; error?: string }> {
+): Promise<{ products: Product[]; savedTo: 'supabase' | 'local' }> {
   const nextProducts = currentProducts.filter((item) => item.id !== productId);
-  writeLocalCatalog(nextProducts);
-
   if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from('products').delete().eq('id', productId);
-    if (error) {
-      return {
-        products: nextProducts,
-        savedTo: 'local',
-        error: `Eliminado localmente, pero falló Supabase: ${error.message}`,
-      };
-    }
+    const { error } = await supabase.from(PRODUCTS_TABLE).delete().eq('id', productId).select('id').single();
+    if (error) throw new Error(`No se pudo eliminar en Supabase: ${error.message}`);
+    writeLocalCatalog(nextProducts, CLOUD_CATALOG_KEY);
     return { products: nextProducts, savedTo: 'supabase' };
   }
+  writeLocalCatalog(nextProducts);
 
   return { products: nextProducts, savedTo: 'local' };
 }

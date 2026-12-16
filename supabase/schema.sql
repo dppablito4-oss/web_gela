@@ -1,7 +1,9 @@
 -- Esquema SQL para el Panel Admin CMS de Copias Gela en Supabase
 -- Ejecuta este script en el SQL Editor de tu proyecto Supabase.
 
-create table if not exists public.categories (
+begin;
+
+create table if not exists public.copias_gela_categories (
   id text primary key,
   label text not null,
   short_label text not null,
@@ -10,10 +12,10 @@ create table if not exists public.categories (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.products (
+create table if not exists public.copias_gela_products (
   id text primary key,
   name text not null,
-  category text not null references public.categories(id) on update cascade,
+  category text not null references public.copias_gela_categories(id) on update cascade,
   brand text not null default 'Varias marcas',
   price numeric(10, 2) not null check (price >= 0),
   unit text not null default 'Unidad',
@@ -34,7 +36,7 @@ create table if not exists public.products (
 );
 
 -- Categorías iniciales de Copias Gela
-insert into public.categories (id, label, short_label, description, sort_order)
+insert into public.copias_gela_categories (id, label, short_label, description, sort_order)
 values
   ('cuadernos', 'Cuadernos', 'Cuadernos', 'Formatos A4 y A5, cuadriculados, rayados, espiralados y libretas.', 1),
   ('escritura', 'Escritura y marcado', 'Escritura', 'Lapiceros de tinta seca y líquida, plumones de pizarra, indelebles y resaltadores.', 2),
@@ -44,21 +46,36 @@ values
   ('oficina', 'Artículos de oficina', 'Oficina', 'Archivadores, notas adhesivas, grapadoras, clips, sobres y organización.', 6)
 on conflict (id) do nothing;
 
--- Seguridad (RLS): lectura pública del catálogo.
--- Para producción, restringe insert/update/delete a usuarios autenticados con rol admin.
-alter table public.categories enable row level security;
-alter table public.products enable row level security;
+create index if not exists copias_gela_products_category_idx
+  on public.copias_gela_products (category);
 
+alter table public.copias_gela_categories enable row level security;
+alter table public.copias_gela_products enable row level security;
+
+revoke all on public.copias_gela_categories, public.copias_gela_products from public, anon, authenticated;
+grant select on public.copias_gela_categories, public.copias_gela_products to anon, authenticated;
+grant insert, update, delete on public.copias_gela_products to authenticated;
+
+drop policy if exists "Lectura pública de categorías" on public.copias_gela_categories;
 create policy "Lectura pública de categorías"
-  on public.categories for select
+  on public.copias_gela_categories for select to anon, authenticated
   using (true);
 
+drop policy if exists "Lectura pública de productos" on public.copias_gela_products;
 create policy "Lectura pública de productos"
-  on public.products for select
+  on public.copias_gela_products for select to anon, authenticated
   using (true);
 
--- Políticas abiertas solo para pruebas iniciales del CMS (reemplazar con auth.role() = 'authenticated' en producción)
+drop policy if exists "Gestión de productos desde CMS" on public.copias_gela_products;
 create policy "Gestión de productos desde CMS"
-  on public.products for all
-  using (true)
-  with check (true);
+  on public.copias_gela_products for all to authenticated
+  using (
+    (select (auth.jwt() ->> 'is_anonymous')::boolean) is false
+    and (select auth.jwt()) -> 'app_metadata' -> 'copias_gela_admin' = 'true'::jsonb
+  )
+  with check (
+    (select (auth.jwt() ->> 'is_anonymous')::boolean) is false
+    and (select auth.jwt()) -> 'app_metadata' -> 'copias_gela_admin' = 'true'::jsonb
+  );
+
+commit;

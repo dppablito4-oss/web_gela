@@ -74,24 +74,18 @@ section[id], main[id] { scroll-margin-top: 24px; }
   align-items: center;
   gap: 10px;
   width: fit-content;
-  color: var(--ink);
+  color: var(--brand-wordmark);
   text-decoration: none;
-  font: 800 clamp(1.06rem, 2vw, 1.36rem)/1.1 var(--font-display);
-  letter-spacing: -.035em;
+  font: 800 clamp(1.06rem, 2vw, 1.4rem)/1.1 var(--font-display);
+  letter-spacing: .022em;
+  white-space: nowrap;
 }
 
 .brand-mark {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  flex: 0 0 40px;
-  border-radius: 12px 12px 12px 4px;
-  background: var(--brand-petrol);
-  color: #ffd4bd;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
 }
-
-:root[data-theme="dark"] .brand-mark { border: 1px solid var(--control-border); }
 
 .header-nav {
   display: flex;

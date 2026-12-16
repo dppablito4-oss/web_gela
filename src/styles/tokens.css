@@ -2,6 +2,7 @@
   color-scheme: light;
   --brand-orange: #f8793f;
   --brand-petrol: #123b3e;
+  --brand-wordmark: #a82032;
   --page: #faf9f6;
   --surface: #ffffff;
   --surface-raised: #ffffff;
@@ -35,6 +36,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --brand-wordmark: #ffd35b;
   --page: #191a1d;
   --surface: #232427;
   --surface-raised: #292a2e;

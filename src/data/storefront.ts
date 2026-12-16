@@ -1,7 +1,7 @@
 import type { CategoryId } from '../types/product';
 
 export const STOREFRONT = {
-  name: 'Librería de Huánuco',
+  name: 'COPIAS GELA',
   city: 'Huánuco, Perú',
 };
 

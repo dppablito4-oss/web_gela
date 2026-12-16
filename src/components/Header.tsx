@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { STOREFRONT } from '../data/storefront';
 import type { ThemeMode } from '../hooks/useTheme';
+import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
 
 interface HeaderProps {
@@ -35,10 +35,7 @@ export function Header({ search, onSearchChange, onSearchSubmit, theme, onToggle
   return (
     <header className="store-header" ref={headerRef}>
       <div className="container header-layout">
-        <a className="brand" href="#inicio">
-          <span className="brand-mark"><StoreIcon name="logo" size={23} /></span>
-          <span>{STOREFRONT.name}</span>
-        </a>
+        <StoreBrand />
         <form className="header-search" role="search" onSubmit={(event) => {
           event.preventDefault();
           onSearchSubmit();

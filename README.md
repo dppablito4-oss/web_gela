@@ -1,6 +1,6 @@
 # COPIAS GELA
 
-Tienda de muestra para explorar útiles escolares, papelería y artículos de oficina. Incluye categorías, una selección de los más vendidos, búsqueda, filtros, fichas de producto y tema claro u oscuro.
+Sitio web y catálogo de pedido para **COPIAS GELA** (Frente a la UNHEVAL, Jirón Monseñor Sardiñas N.º 112, Huánuco, Perú). Incluye útiles escolares, papelería, artículos de oficina, servicios en mostrador (fotocopias, espiralados y anillados), configurador de exámenes de admisión UNHEVAL (2020–2026) y generador de ticket visual SVG/PNG para enviar pedidos por WhatsApp.
 
 ## Ejecutar en local
 
@@ -9,11 +9,17 @@ npm install
 npm run dev
 ```
 
-Vite indica el enlace local en la terminal. Para verificar TypeScript y crear la compilación de producción, ejecuta `npm run build`.
+Para validar tipos y compilar la versión de producción:
 
-## Personalizar la tienda
+```sh
+npm run typecheck
+npm run build
+```
 
-- El nombre y la ciudad se configuran en [src/data/storefront.ts](src/data/storefront.ts). El símbolo vectorial de la marca está en [public/copias-gela.svg](public/copias-gela.svg).
-- Sustituye los productos, precios y destacados de muestra en [src/data/demoCatalog.ts](src/data/demoCatalog.ts). Las fotos de muestra están en [public/images](public/images).
-- Actualiza las categorías en [src/data/categories.ts](src/data/categories.ts) y la paleta en [src/styles/tokens.css](src/styles/tokens.css).
-- El catálogo público usa datos de muestra. La integración existente con Supabase y su esquema se conservan en [src/services/catalogService.ts](src/services/catalogService.ts) y [supabase/schema.sql](supabase/schema.sql) para una futura conexión del catálogo real.
+## Estructura y personalización
+
+- **Marca y datos del local**: [src/config/store.ts](src/config/store.ts) y [src/data/storefront.ts](src/data/storefront.ts). El logotipo vectorial está en [public/copias-gela.svg](public/copias-gela.svg).
+- **Catálogo de muestra**: [src/data/demoCatalog.ts](src/data/demoCatalog.ts) y fotos locales en `public/images/`.
+- **Categorías y servicios**: [src/data/categories.ts](src/data/categories.ts) y [src/data/services.ts](src/data/services.ts).
+- **Sistema visual y tokens**: [src/styles/tokens.css](src/styles/tokens.css), [src/styles/global.css](src/styles/global.css) y [DESIGN.md](DESIGN.md).
+- **Integración Supabase (opcional)**: La capa de servicio y esquema se mantienen en [src/services/catalogService.ts](src/services/catalogService.ts) y [supabase/schema.sql](supabase/schema.sql).

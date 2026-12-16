@@ -9,9 +9,19 @@ interface HeaderProps {
   onSearchSubmit: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  cartCount: number;
+  onOpenCart: () => void;
 }
 
-export function Header({ search, onSearchChange, onSearchSubmit, theme, onToggleTheme }: HeaderProps) {
+export function Header({
+  search,
+  onSearchChange,
+  onSearchSubmit,
+  theme,
+  onToggleTheme,
+  cartCount,
+  onOpenCart,
+}: HeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -36,36 +46,58 @@ export function Header({ search, onSearchChange, onSearchSubmit, theme, onToggle
     <header className="store-header" ref={headerRef}>
       <div className="container header-layout">
         <StoreBrand />
-        <form className="header-search" role="search" onSubmit={(event) => {
-          event.preventDefault();
-          onSearchSubmit();
-        }}>
-          <button type="submit" aria-label="Buscar"><StoreIcon name="search" /></button>
+
+        <nav className="header-nav" aria-label="Navegación principal">
+          <a href="#catalogo">Catálogo</a>
+          <a href="#servicios">Servicios y UNHEVAL</a>
+          <a href="#visitanos">Visítanos</a>
+        </nav>
+
+        <form
+          className="header-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSearchSubmit();
+          }}
+        >
+          <button type="submit" aria-label="Buscar en el catálogo">
+            <StoreIcon name="search" size={18} />
+          </button>
           <input
-            aria-label="Buscar productos"
+            aria-label="Buscar útiles, papel o carpetas"
             type="search"
-            placeholder="Buscar productos…"
+            placeholder="Buscar útiles, papel, carpetas…"
             value={search}
             onChange={(event) => onSearchChange(event.currentTarget.value)}
           />
         </form>
-        <button
-          className="theme-toggle"
-          type="button"
-          aria-label="Modo oscuro"
-          aria-pressed={theme === 'dark'}
-          title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          onClick={onToggleTheme}
-        >
-          <StoreIcon name={theme === 'dark' ? 'sun' : 'moon'} />
-        </button>
-      </div>
-      <div className="header-navigation">
-        <nav className="container header-nav" aria-label="Navegación principal">
-          <a href="#categorias">Categorías</a>
-          <a href="#mas-vendidos">Los más vendidos</a>
-          <a href="#catalogo">Catálogo</a>
-        </nav>
+
+        <div className="header-actions">
+          <button
+            type="button"
+            className="cart-trigger"
+            onClick={onOpenCart}
+            aria-label={`Abrir mi pedido (${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'})`}
+          >
+            <StoreIcon name="cart" size={18} />
+            <span>Pedido</span>
+            <span className={`cart-badge${cartCount > 0 ? ' is-active' : ''}`} aria-hidden="true">
+              {cartCount}
+            </span>
+          </button>
+
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            aria-pressed={theme === 'dark'}
+            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            onClick={onToggleTheme}
+          >
+            <StoreIcon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+          </button>
+        </div>
       </div>
     </header>
   );

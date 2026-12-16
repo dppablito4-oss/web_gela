@@ -1,64 +1,104 @@
 :root {
   color-scheme: light;
-  --brand-orange: #f8793f;
-  --brand-petrol: #123b3e;
+
+  /* Marca Copias Gela */
+  --brand-crimson: #a82032;
+  --brand-crimson-hover: #891827;
+  --brand-crimson-soft: #fae8ea;
+  --brand-petrol: #0f2a2e;
+  --brand-gold: #ffd35b;
   --brand-wordmark: #a82032;
-  --page: #faf9f6;
+
+  /* Superficies papel y tinta */
+  --page: #f7f8f6;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-quiet: #f2f0ec;
-  --ink: #173438;
-  --muted: #526263;
-  --subtle: #657271;
-  --line: #e6dbce;
-  --control-border: #887b70;
-  --accent-text: #a43b16;
-  --accent-fill: var(--brand-orange);
-  --accent-hover: #ff955f;
-  --accent-ink: #271812;
-  --focus: #a23b15;
-  --hero-bg: #f1ece5;
-  --hero-ink: var(--brand-petrol);
-  --hero-muted: var(--muted);
-  --hero-line: var(--control-border);
-  --warm-tile: #fce3d4;
-  --warm-tile-ink: #84341a;
-  --gold-tile: #f5e7cc;
-  --gold-tile-ink: #72521c;
-  --blue-tile: #e1eaf0;
-  --blue-tile-ink: #254e65;
-  --font-body: 'DM Sans', system-ui, sans-serif;
-  --font-display: var(--font-body);
-  --container: 1240px;
-  --gutter: clamp(18px, 4vw, 42px);
-  --shadow-card: 0 14px 32px rgb(46 28 16 / 9%);
+  --surface-quiet: #eef1ef;
+
+  /* Texto y bordes (contraste WCAG AA >= 4.5:1) */
+  --ink: #0f2a2e;
+  --muted: #45595c;
+  --subtle: #516366;
+  --line: #d6dedc;
+  --control-border: #6b7d80;
+
+  /* Acento interactivo */
+  --accent-fill: #a82032;
+  --accent-hover: #891827;
+  --accent-ink: #ffffff;
+  --accent-text: #991b2b;
+  --focus: #a82032;
+
+  /* Estados operativos */
+  --status-success-bg: #e5f4ec;
+  --status-success-ink: #145335;
+  --status-danger-bg: #fdebec;
+  --status-danger-ink: #991b2b;
+
+  /* Banda Mostrador de Copias y UNHEVAL */
+  --counter-bg: #102b2f;
+  --counter-surface: #17383d;
+  --counter-ink: #f4f6f5;
+  --counter-muted: #c2d1d3;
+  --counter-line: #294c52;
+  --counter-accent: #ffd35b;
+  --counter-accent-ink: #0f2a2e;
+
+  /* Tipografía y escala */
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --container: 1200px;
+  --gutter: clamp(16px, 4vw, 40px);
+
+  /* Escala de radios */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Elevación discreta */
+  --shadow-card: 0 12px 28px rgb(15 42 46 / 8%);
+  --shadow-overlay: 0 24px 60px rgb(8 18 20 / 28%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --brand-wordmark: #ffd35b;
-  --page: #191a1d;
-  --surface: #232427;
-  --surface-raised: #292a2e;
-  --surface-quiet: #2c2d31;
-  --ink: #f4f1ec;
-  --muted: #c6c2bc;
-  --subtle: #b7b2ae;
-  --line: #404146;
-  --control-border: #85868c;
-  --accent-text: #ffb18a;
-  --accent-fill: #ef956a;
-  --accent-hover: #ffad87;
-  --focus: #ffb18a;
-  --hero-bg: #222528;
-  --hero-ink: var(--ink);
-  --hero-muted: var(--muted);
-  --hero-line: var(--control-border);
-  --warm-tile: #342d2a;
-  --warm-tile-ink: #f5d4c4;
-  --gold-tile: #333029;
-  --gold-tile-ink: #efddba;
-  --blue-tile: #2b3239;
-  --blue-tile-ink: #d2e0eb;
-  --shadow-card: 0 14px 32px rgb(0 0 0 / 22%);
+
+  --brand-crimson: #c92a3f;
+  --brand-crimson-hover: #df3a4f;
+  --brand-crimson-soft: #3a1a20;
+  --brand-wordmark: #f4ecee;
+
+  --page: #111618;
+  --surface: #181f22;
+  --surface-raised: #1f282c;
+  --surface-quiet: #232d31;
+
+  --ink: #f1f4f3;
+  --muted: #b8c5c7;
+  --subtle: #9eb0b3;
+  --line: #2e3b3f;
+  --control-border: #6c7f82;
+
+  --accent-fill: #c92a3f;
+  --accent-hover: #df3a4f;
+  --accent-ink: #ffffff;
+  --accent-text: #ff95a2;
+  --focus: #ffd35b;
+
+  --status-success-bg: #173326;
+  --status-success-ink: #9ae0bc;
+  --status-danger-bg: #3b1920;
+  --status-danger-ink: #ffb0ba;
+
+  --counter-bg: #152226;
+  --counter-surface: #1d2e33;
+  --counter-ink: #f1f4f3;
+  --counter-muted: #b8c5c7;
+  --counter-line: #2d4248;
+  --counter-accent: #ffd35b;
+  --counter-accent-ink: #0f2a2e;
+
+  --shadow-card: 0 14px 32px rgb(0 0 0 / 32%);
+  --shadow-overlay: 0 24px 60px rgb(0 0 0 / 55%);
 }

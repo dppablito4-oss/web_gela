@@ -11,6 +11,7 @@ import {
   generateOrderTicketSvg,
   getCartTotal,
 } from '../utils/ticketSvg';
+import { StoreIcon } from './StoreIcon';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -21,6 +22,9 @@ interface CartDrawerProps {
   onClearCart: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function CartDrawer({
   isOpen,
   items,
@@ -29,17 +33,20 @@ export function CartDrawer({
   onRemoveItem,
   onClearCart,
 }: CartDrawerProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('yape');
   const [notes, setNotes] = useState('');
   const [orderCode, setOrderCode] = useState(() => createOrderCode());
+  const [createdAt, setCreatedAt] = useState(() => new Date());
   const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
 
     setOrderCode(createOrderCode());
+    setCreatedAt(new Date());
     setStatusMessage('');
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -51,6 +58,24 @@ export function CartDrawer({
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusable = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -58,11 +83,15 @@ export function CartDrawer({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
-      previouslyFocused?.focus();
+      previouslyFocused?.focus({ preventScroll: true });
     };
   }, [isOpen, onClose]);
 
   const total = useMemo(() => getCartTotal(items), [items]);
+  const itemCount = useMemo(
+    () => items.reduce((sum, item) => sum + item.quantity, 0),
+    [items],
+  );
 
   const ticketPayload = useMemo(
     () => ({
@@ -71,9 +100,9 @@ export function CartDrawer({
       paymentMethod,
       notes,
       items,
-      createdAt: new Date(),
+      createdAt,
     }),
-    [orderCode, customerName, paymentMethod, notes, items],
+    [orderCode, customerName, paymentMethod, notes, items, createdAt],
   );
 
   const ticketSvg = useMemo(
@@ -92,7 +121,7 @@ export function CartDrawer({
     if (!ticketSvg) return;
     try {
       await downloadTicketAsPng(ticketSvg, `ticket-${orderCode.toLowerCase()}.png`);
-      setStatusMessage('Ticket PNG descargado. Ya puedes adjuntarlo en tu mensaje de WhatsApp.');
+      setStatusMessage('Ticket PNG descargado. Puedes adjuntarlo en tu mensaje de WhatsApp.');
     } catch {
       downloadSvgFile(ticketSvg, `ticket-${orderCode.toLowerCase()}.svg`);
       setStatusMessage('Ticket SVG descargado correctamente.');
@@ -114,7 +143,7 @@ export function CartDrawer({
 
   return (
     <div
-      className="modal-backdrop drawer-backdrop"
+      className="drawer-backdrop"
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -123,6 +152,7 @@ export function CartDrawer({
       }}
     >
       <div
+        ref={panelRef}
         className="drawer-panel"
         role="dialog"
         aria-modal="true"
@@ -131,44 +161,31 @@ export function CartDrawer({
         <div className="drawer-header">
           <div>
             <h2 id="cart-drawer-title" className="drawer-title">
-              Tu pedido ({items.reduce((sum, i) => sum + i.quantity, 0)})
+              Tu pedido ({itemCount})
             </h2>
             <p className="drawer-subtitle">Recojo en tienda · {STORE_CONFIG.pickupAddress}</p>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
-            className="modal-close"
-            style={{ position: 'static', float: 'none' }}
+            className="dialog-close drawer-close"
             onClick={onClose}
-            aria-label="Cerrar carrito de compras"
+            aria-label="Cerrar panel de pedido"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <StoreIcon name="close" size={18} />
           </button>
         </div>
 
         <div className="drawer-body">
           {items.length === 0 ? (
-            <div className="empty-state" style={{ padding: '32px 20px' }}>
-              <h3 className="empty-state-title">Tu carrito está vacío</h3>
-              <p className="empty-state-text">
+            <div className="empty-state drawer-empty">
+              <h3>Tu pedido está vacío</h3>
+              <p>
                 Agrega útiles, cuadernos, papel bond o exámenes UNHEVAL para generar tu ticket
                 visual y enviarlo por WhatsApp.
               </p>
-              <button type="button" className="btn btn-primary" onClick={onClose}>
-                Explorar productos
+              <button type="button" className="button button-primary" onClick={onClose}>
+                Explorar catálogo
               </button>
             </div>
           ) : (
@@ -206,7 +223,7 @@ export function CartDrawer({
                             onClick={() => onUpdateQuantity(item.key, item.quantity - 1)}
                             aria-label={`Disminuir cantidad de ${item.name}`}
                           >
-                            −
+                            <StoreIcon name="minus" size={15} />
                           </button>
                           <span className="qty-value">{item.quantity}</span>
                           <button
@@ -215,16 +232,18 @@ export function CartDrawer({
                             onClick={() => onUpdateQuantity(item.key, item.quantity + 1)}
                             aria-label={`Aumentar cantidad de ${item.name}`}
                           >
-                            +
+                            <StoreIcon name="plus" size={15} />
                           </button>
                         </div>
+
                         <button
                           type="button"
                           className="btn-link-danger"
                           onClick={() => onRemoveItem(item.key)}
-                          aria-label={`Quitar ${item.name} del carrito`}
+                          aria-label={`Quitar ${item.name} del pedido`}
                         >
-                          Quitar
+                          <StoreIcon name="trash" size={14} />
+                          <span>Quitar</span>
                         </button>
                       </div>
                     </li>
@@ -239,13 +258,13 @@ export function CartDrawer({
 
               <div className="checkout-box">
                 <div className="form-field">
-                  <label htmlFor="order-customer-name" className="filter-label">
+                  <label htmlFor="order-customer-name" className="field-label">
                     Tu nombre (para el ticket de recojo)
                   </label>
                   <input
                     id="order-customer-name"
                     type="text"
-                    className="text-input"
+                    className="field-input"
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
                     placeholder="Ej. María Pérez"
@@ -253,12 +272,12 @@ export function CartDrawer({
                 </div>
 
                 <fieldset className="payment-fieldset">
-                  <legend className="filter-label">Medio de pago</legend>
+                  <legend className="field-label">Medio de pago</legend>
                   <div className="payment-options">
                     {PAYMENT_METHODS.map((method) => (
                       <label
                         key={method.id}
-                        className={`payment-option ${paymentMethod === method.id ? 'is-selected' : ''}`}
+                        className={`payment-option${paymentMethod === method.id ? ' is-selected' : ''}`}
                       >
                         <input
                           type="radio"
@@ -278,13 +297,13 @@ export function CartDrawer({
                 </fieldset>
 
                 <div className="form-field">
-                  <label htmlFor="order-notes" className="filter-label">
+                  <label htmlFor="order-notes" className="field-label">
                     Nota adicional (opcional)
                   </label>
                   <input
                     id="order-notes"
                     type="text"
-                    className="text-input"
+                    className="field-input"
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     placeholder="Ej. Paso a recoger a las 4:00 p. m."
@@ -300,9 +319,10 @@ export function CartDrawer({
                 <div className="ticket-preview-header">
                   <h3>Vista previa del ticket ({orderCode})</h3>
                   <button type="button" className="btn-link-danger" onClick={onClearCart}>
-                    Vaciar carrito
+                    Vaciar pedido
                   </button>
                 </div>
+
                 <div className="ticket-preview-frame">
                   <img
                     src={ticketPreviewSrc}
@@ -318,14 +338,27 @@ export function CartDrawer({
                 )}
 
                 <div className="ticket-actions">
-                  <button type="button" className="btn btn-primary" onClick={handleSendWhatsApp}>
-                    Descargar ticket y enviar por WhatsApp
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    onClick={handleSendWhatsApp}
+                  >
+                    <StoreIcon name="whatsapp" size={18} />
+                    <span>Descargar ticket y enviar por WhatsApp</span>
                   </button>
                   <div className="ticket-secondary-actions">
-                    <button type="button" className="btn btn-secondary" onClick={handleDownloadPng}>
+                    <button
+                      type="button"
+                      className="button button-quiet"
+                      onClick={handleDownloadPng}
+                    >
                       Solo descargar PNG
                     </button>
-                    <button type="button" className="btn btn-secondary" onClick={handleDownloadSvg}>
+                    <button
+                      type="button"
+                      className="button button-quiet"
+                      onClick={handleDownloadSvg}
+                    >
                       Descargar SVG
                     </button>
                   </div>

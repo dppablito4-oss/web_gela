@@ -9,16 +9,18 @@ import {
 } from '../data/services';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
+import { StoreIcon } from './StoreIcon';
 
 interface ServicesSectionProps {
   onAddExamToCart: (item: CartItem) => void;
+  onOpenCart: () => void;
 }
 
-export function ServicesSection({ onAddExamToCart }: ServicesSectionProps) {
+export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSectionProps) {
   const [selectedModalityId, setSelectedModalityId] = useState(UNHEVAL_EXAM_MODALITIES[0].id);
   const [selectedArea, setSelectedArea] = useState(UNHEVAL_AREAS[0]);
   const [selectedYear, setSelectedYear] = useState<number>(UNHEVAL_EXAM_YEARS[0]);
-  const [addedExamMessage, setAddedExamMessage] = useState(false);
+  const [addedExamLabel, setAddedExamLabel] = useState('');
 
   const activeModality =
     UNHEVAL_EXAM_MODALITIES.find((m) => m.id === selectedModalityId) ??
@@ -39,87 +41,101 @@ export function ServicesSection({ onAddExamToCart }: ServicesSectionProps) {
       customMeta: `${shortArea} · Año ${selectedYear}`,
     });
 
-    setAddedExamMessage(true);
-    window.setTimeout(() => setAddedExamMessage(false), 2000);
+    setAddedExamLabel(`${activeModality.title} · ${shortArea} (${selectedYear})`);
   };
 
   return (
     <section
       id="servicios"
-      className="services-section"
+      className="counter-band"
       aria-labelledby="services-heading"
     >
-      <div className="container">
-        <div className="section-header">
-          <div>
-            <h2 id="services-heading" className="section-title">
-              También en Copias Gela
-            </h2>
-            <p className="section-subtitle">
-              Atención en mostrador en <strong>{STORE_CONFIG.pickupAddress}</strong>.
-            </p>
-          </div>
+      <div className="container counter-grid">
+        <div className="counter-copy">
+          <h2 id="services-heading">Mostrador de copias y exámenes UNHEVAL</h2>
+          <p className="counter-lead">
+            Atención presencial directa en <strong>{STORE_CONFIG.pickupAddress}</strong> para
+            estudiantes, docentes y oficinas.
+          </p>
+
+          <ul className="counter-services">
+            {COPY_SERVICES.map((service) => (
+              <li key={service.id} className="counter-service-card">
+                <div className="counter-service-head">
+                  <span className="counter-service-icon">
+                    <StoreIcon name={service.id === 'fotocopias' ? 'copy' : 'book'} size={18} />
+                  </span>
+                  <h3>{service.title}</h3>
+                </div>
+                <p className="counter-service-summary">{service.summary}</p>
+                <ul className="counter-service-details">
+                  {service.details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+
+          <p className="counter-notice" role="note">
+            {COPY_SERVICE_NOTICE}
+          </p>
         </div>
 
-        <div className="services-grid">
-          <div className="service-panel">
-            <div className="service-panel-kicker">Servicios de copiado</div>
-            <h3 className="service-panel-title">Fotocopias, espiralados y anillados</h3>
-            <p className="service-panel-intro">
-              Atención directa en tienda para estudiantes, docentes y oficinas.
-            </p>
-
-            <ul className="service-list">
-              {COPY_SERVICES.map((service) => (
-                <li key={service.id} className="service-item">
-                  <h4 className="service-item-title">{service.title}</h4>
-                  <p className="service-item-text">{service.summary}</p>
-                </li>
-              ))}
-            </ul>
-
-            <p className="service-notice" role="note">
-              {COPY_SERVICE_NOTICE}
+        <div className="exam-sheet">
+          <div className="exam-sheet-head">
+            <h3>Exámenes de Admisión UNHEVAL</h3>
+            <p>
+              Compilados impresos del <strong>2020</strong> al <strong>2026</strong> por modalidad,
+              área académica y año.
             </p>
           </div>
 
-          <div className="service-panel">
-            <div className="service-panel-kicker">Material académico · Agregable al pedido</div>
-            <h3 className="service-panel-title">Exámenes de Admisión UNHEVAL</h3>
-            <p className="service-panel-intro">
-              Disponibles desde el <strong>2020 en adelante</strong> para todas las áreas y
-              carreras profesionales. Elige la modalidad, el área y el año para añadirlo a tu
-              pedido:
-            </p>
-
-            <div className="exam-builder">
-              <div className="form-field">
-                <label htmlFor="exam-modality" className="filter-label">
-                  Modalidad
-                </label>
-                <select
-                  id="exam-modality"
-                  className="filter-select"
-                  value={selectedModalityId}
-                  onChange={(e) => setSelectedModalityId(e.target.value)}
-                >
-                  {UNHEVAL_EXAM_MODALITIES.map((modality) => (
-                    <option key={modality.id} value={modality.id}>
-                      {modality.title} ({formatPrice(modality.price)})
-                    </option>
-                  ))}
-                </select>
+          <div className="exam-builder">
+            <fieldset className="exam-fieldset">
+              <legend className="exam-label">1. Elige la modalidad</legend>
+              <div className="exam-modality-grid">
+                {UNHEVAL_EXAM_MODALITIES.map((modality) => {
+                  const isSelected = selectedModalityId === modality.id;
+                  return (
+                    <label
+                      key={modality.id}
+                      className={`exam-modality-option${isSelected ? ' is-selected' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="unheval-modality"
+                        value={modality.id}
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedModalityId(modality.id);
+                          setAddedExamLabel('');
+                        }}
+                      />
+                      <span className="exam-modality-body">
+                        <strong>{modality.title}</strong>
+                        <small>{modality.subtitle}</small>
+                      </span>
+                      <span className="exam-modality-price">{formatPrice(modality.price)}</span>
+                    </label>
+                  );
+                })}
               </div>
+            </fieldset>
 
+            <div className="exam-selects">
               <div className="form-field">
-                <label htmlFor="exam-area" className="filter-label">
-                  Área / Carreras profesionales
+                <label htmlFor="exam-area" className="exam-label">
+                  2. Área / carreras
                 </label>
                 <select
                   id="exam-area"
-                  className="filter-select"
+                  className="field-select"
                   value={selectedArea}
-                  onChange={(e) => setSelectedArea(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedArea(e.target.value);
+                    setAddedExamLabel('');
+                  }}
                 >
                   {UNHEVAL_AREAS.map((area) => (
                     <option key={area} value={area}>
@@ -129,37 +145,47 @@ export function ServicesSection({ onAddExamToCart }: ServicesSectionProps) {
                 </select>
               </div>
 
-              <div className="exam-builder-row">
-                <div className="form-field" style={{ maxWidth: '140px' }}>
-                  <label htmlFor="exam-year" className="filter-label">
-                    Año
-                  </label>
-                  <select
-                    id="exam-year"
-                    className="filter-select"
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  >
-                    {UNHEVAL_EXAM_YEARS.map((year) => (
-                      <option key={year} value={year}>
-                        {year}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ alignSelf: 'flex-end', flex: 1 }}
-                  onClick={handleAddExam}
+              <div className="form-field exam-year-field">
+                <label htmlFor="exam-year" className="exam-label">
+                  3. Año
+                </label>
+                <select
+                  id="exam-year"
+                  className="field-select"
+                  value={selectedYear}
+                  onChange={(e) => {
+                    setSelectedYear(Number(e.target.value));
+                    setAddedExamLabel('');
+                  }}
                 >
-                  {addedExamMessage
-                    ? '¡Examen agregado al pedido!'
-                    : `Agregar examen · ${formatPrice(activeModality.price)}`}
-                </button>
+                  {UNHEVAL_EXAM_YEARS.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+
+            <div className="exam-sheet-footer">
+              <p className="exam-coverage">{activeModality.coverage}</p>
+              <button
+                type="button"
+                className="button button-primary exam-submit-btn"
+                onClick={handleAddExam}
+              >
+                Agregar examen al pedido · {formatPrice(activeModality.price)}
+              </button>
+            </div>
+
+            {addedExamLabel && (
+              <div className="exam-added-status" role="status">
+                <span>Agregado: {addedExamLabel}</span>
+                <button type="button" className="button button-quiet" onClick={onOpenCart}>
+                  Abrir pedido
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

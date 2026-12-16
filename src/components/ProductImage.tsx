@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface ProductImageProps {
   src: string;
@@ -16,6 +16,10 @@ export function ProductImage({
   eager = false,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(!src);
+
+  useEffect(() => {
+    setFailed(!src);
+  }, [src]);
 
   if (failed) {
     return (

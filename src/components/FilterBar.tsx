@@ -1,40 +1,74 @@
-import { CATEGORIES } from '../data/categories';
-import type { CategoryId, PriceRangeId } from '../types/product';
+import type { PriceRangeId, SortOption } from '../types/product';
 
 interface FilterBarProps {
-  category: CategoryId | 'all';
   priceRange: PriceRangeId;
+  sortBy: SortOption;
+  resultsCount: number;
+  searchQuery: string;
+  activeCategoryLabel?: string;
   hasFilters: boolean;
-  onCategoryChange: (value: CategoryId | 'all') => void;
   onPriceRangeChange: (value: PriceRangeId) => void;
+  onSortByChange: (value: SortOption) => void;
   onReset: () => void;
 }
 
 export function FilterBar({
-  category, priceRange, hasFilters, onCategoryChange, onPriceRangeChange, onReset,
+  priceRange,
+  sortBy,
+  resultsCount,
+  searchQuery,
+  activeCategoryLabel,
+  hasFilters,
+  onPriceRangeChange,
+  onSortByChange,
+  onReset,
 }: FilterBarProps) {
+  const countLabel = resultsCount === 1 ? '1 artículo' : `${resultsCount} artículos`;
+  const trimmedSearch = searchQuery.trim();
+
   return (
-    <aside className="catalog-filters" aria-labelledby="filter-heading">
-      <h3 id="filter-heading">Filtros</h3>
-      <div className="catalog-field">
-        <label htmlFor="catalog-category">Categoría</label>
-        <select id="catalog-category" value={category} onChange={(event) => onCategoryChange(event.currentTarget.value as CategoryId | 'all')}>
-          <option value="all">Todas</option>
-          {CATEGORIES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-        </select>
+    <div className="catalog-toolbar">
+      <p className="results-count" role="status">
+        <strong>{countLabel}</strong>
+        {activeCategoryLabel ? ` en ${activeCategoryLabel}` : ''}
+        {trimmedSearch ? ` para “${trimmedSearch}”` : ''}
+      </p>
+
+      <div className="catalog-controls">
+        <div className="catalog-field">
+          <label htmlFor="catalog-price">Precio</label>
+          <select
+            id="catalog-price"
+            value={priceRange}
+            onChange={(event) => onPriceRangeChange(event.currentTarget.value as PriceRangeId)}
+          >
+            <option value="all">Cualquier precio</option>
+            <option value="under-10">Menos de S/ 10</option>
+            <option value="10-to-25">De S/ 10 a S/ 25</option>
+            <option value="over-25">Más de S/ 25</option>
+          </select>
+        </div>
+
+        <div className="catalog-field">
+          <label htmlFor="catalog-sort">Ordenar</label>
+          <select
+            id="catalog-sort"
+            value={sortBy}
+            onChange={(event) => onSortByChange(event.currentTarget.value as SortOption)}
+          >
+            <option value="featured">Destacados</option>
+            <option value="price-asc">Menor precio</option>
+            <option value="price-desc">Mayor precio</option>
+            <option value="name-asc">Nombre (A–Z)</option>
+          </select>
+        </div>
+
+        {hasFilters && (
+          <button className="button button-quiet" type="button" onClick={onReset}>
+            Limpiar filtros
+          </button>
+        )}
       </div>
-      <div className="catalog-field">
-        <label htmlFor="catalog-price">Precio</label>
-        <select id="catalog-price" value={priceRange} onChange={(event) => onPriceRangeChange(event.currentTarget.value as PriceRangeId)}>
-          <option value="all">Cualquier precio</option>
-          <option value="under-10">Menos de S/ 10</option>
-          <option value="10-to-25">De S/ 10 a S/ 25</option>
-          <option value="over-25">Más de S/ 25</option>
-        </select>
-      </div>
-      {hasFilters && (
-        <button className="button button-quiet" type="button" onClick={onReset}>Limpiar filtros</button>
-      )}
-    </aside>
+    </div>
   );
 }

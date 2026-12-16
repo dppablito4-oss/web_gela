@@ -11,6 +11,7 @@ import {
   generateOrderTicketSvg,
   getCartTotal,
 } from '../utils/ticketSvg';
+import Magnet from './reactbits/Magnet';
 import { StoreIcon } from './StoreIcon';
 
 interface CartDrawerProps {
@@ -338,14 +339,23 @@ export function CartDrawer({
                 )}
 
                 <div className="ticket-actions">
-                  <button
-                    type="button"
-                    className="button button-primary"
-                    onClick={handleSendWhatsApp}
+                  <Magnet
+                    padding={80}
+                    maxOffset={10}
+                    magnetStrength={4}
+                    spring={{ stiffness: 180, damping: 16, mass: 1 }}
+                    wrapperClassName="magnet-wrap magnet-wrap-block"
                   >
-                    <StoreIcon name="whatsapp" size={18} />
-                    <span>Descargar ticket y enviar por WhatsApp</span>
-                  </button>
+                    <button
+                      type="button"
+                      className="button button-primary"
+                      style={{ width: '100%' }}
+                      onClick={handleSendWhatsApp}
+                    >
+                      <StoreIcon name="whatsapp" size={18} />
+                      <span>Descargar ticket y enviar por WhatsApp</span>
+                    </button>
+                  </Magnet>
                   <div className="ticket-secondary-actions">
                     <button
                       type="button"

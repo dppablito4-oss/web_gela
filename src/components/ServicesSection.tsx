@@ -9,6 +9,7 @@ import {
 } from '../data/services';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
+import Magnet from './reactbits/Magnet';
 import { StoreIcon } from './StoreIcon';
 
 interface ServicesSectionProps {
@@ -169,13 +170,21 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
 
             <div className="exam-sheet-footer">
               <p className="exam-coverage">{activeModality.coverage}</p>
-              <button
-                type="button"
-                className="button button-primary exam-submit-btn"
-                onClick={handleAddExam}
+              <Magnet
+                padding={80}
+                maxOffset={10}
+                magnetStrength={4}
+                spring={{ stiffness: 180, damping: 16, mass: 1 }}
+                wrapperClassName="magnet-wrap magnet-wrap-block"
               >
-                Agregar examen al pedido · {formatPrice(activeModality.price)}
-              </button>
+                <button
+                  type="button"
+                  className="button button-primary exam-submit-btn"
+                  onClick={handleAddExam}
+                >
+                  Agregar examen al pedido · {formatPrice(activeModality.price)}
+                </button>
+              </Magnet>
             </div>
 
             {addedExamLabel && (

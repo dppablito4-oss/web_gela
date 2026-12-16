@@ -32,5 +32,8 @@ Todos los pares de texto/superficie cumplen WCAG AA (`>= 4.5:1`).
 
 - **Contenedor**: `max-width: 1200px`, márgenes laterales `clamp(16px, 4vw, 40px)`.
 - **Escala de radios**: `6px` (`--radius-sm`), `12px` (`--radius-md`), `20px` (`--radius-lg`), `999px` (`--radius-pill`).
-- **Grilla de catálogo**: 4 columnas (`>= 1080px`), 3 columnas (`768–1079px`), 2 columnas (`521–767px`) y tarjeta horizontal compacta de 1 columna (`<= 520px`, con miniatura `112×112`).
-- **Accesibilidad y movimiento**: objetivos táctiles `>= 44px`, `:focus-visible` de `3px solid var(--focus)`, focus trap completo en `<ProductModal />` y `<CartDrawer />`, y animaciones desactivadas automáticamente con `@media (prefers-reduced-motion: reduce)`.
+- **Grilla de catálogo**: tarjetas `4:5` con segunda imagen contextual al hacer hover, calificación en estrellas y botón de agregado rápido; `4` columnas (`>= 1080px`), `3` columnas (`768–1079px`) y `2` columnas (`<= 768px`).
+- **Página de detalle de producto (PDP)**: galería con miniaturas a la izquierda (`76px`), visor `4:5`, selector de tamaño/formato, CTA magnético, tabla de especificaciones y sección de reseñas a la derecha.
+- **Componentes React Bits y microinteracciones**: `SplitText` letra por letra en titular del Hero, `ShapeGrid` sutil detrás del Hero, `Magnet` (`80px` radio, `10px` máx. desplazamiento) en acciones principales, `CountUp` (`1.5s`) en cifras reales del catálogo/UNHEVAL, elevación `-2px` en botones y escala `1.02` en tarjetas (`200ms ease-out`).
+- **Accesibilidad y movimiento**: objetivos táctiles `>= 44px`, `:focus-visible` de `3px solid var(--focus)`, focus trap completo en `<CartDrawer />`, y animaciones pausadas/desactivadas automáticamente bajo `@media (prefers-reduced-motion: reduce)`.
+

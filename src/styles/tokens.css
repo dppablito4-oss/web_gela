@@ -29,7 +29,9 @@
   --accent-text: #991b2b;
   --focus: #a82032;
 
-  /* Estados operativos */
+  /* Estrellas y estados */
+  --star-fill: #c9820a;
+  --star-empty: #cfd7d5;
   --status-success-bg: #e5f4ec;
   --status-success-ink: #145335;
   --status-danger-bg: #fdebec;
@@ -56,8 +58,9 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
 
-  /* Elevación discreta */
-  --shadow-card: 0 12px 28px rgb(15 42 46 / 8%);
+  /* Elevación y estados hover */
+  --shadow-card: 0 12px 28px rgb(15 42 46 / 9%);
+  --shadow-button-hover: 0 8px 18px rgb(15 42 46 / 16%);
   --shadow-overlay: 0 24px 60px rgb(8 18 20 / 28%);
 }
 
@@ -86,6 +89,8 @@
   --accent-text: #ff95a2;
   --focus: #ffd35b;
 
+  --star-fill: #ffd35b;
+  --star-empty: #3a4a4f;
   --status-success-bg: #173326;
   --status-success-ink: #9ae0bc;
   --status-danger-bg: #3b1920;
@@ -99,6 +104,7 @@
   --counter-accent: #ffd35b;
   --counter-accent-ink: #0f2a2e;
 
-  --shadow-card: 0 14px 32px rgb(0 0 0 / 32%);
+  --shadow-card: 0 14px 32px rgb(0 0 0 / 34%);
+  --shadow-button-hover: 0 10px 22px rgb(0 0 0 / 45%);
   --shadow-overlay: 0 24px 60px rgb(0 0 0 / 55%);
 }

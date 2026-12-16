@@ -3,6 +3,7 @@ import { CATEGORY_MAP } from '../data/categories';
 import type { Product } from '../types/product';
 import { ProductImage } from './ProductImage';
 import { ProductPrice } from './ProductPrice';
+import { RatingStars } from './RatingStars';
 import { StoreIcon } from './StoreIcon';
 
 interface ProductCardProps {
@@ -42,7 +43,17 @@ export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCa
           src={product.image}
           alt={product.imageAlt}
           fallbackLabel="Foto no disponible"
+          className="product-image product-image-primary"
+          eager
         />
+        {product.hoverImage && (
+          <ProductImage
+            src={product.hoverImage}
+            alt={product.hoverImageAlt || product.imageAlt}
+            fallbackLabel="Vista en contexto"
+            className="product-image product-image-hover"
+          />
+        )}
         {hasDiscount && <span className="product-sale-tag">Oferta</span>}
       </div>
 
@@ -57,6 +68,11 @@ export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCa
             {product.name}
           </button>
         </h3>
+        <RatingStars
+          rating={product.rating}
+          reviewCount={product.reviewCount}
+          size={14}
+        />
         <p className="product-unit">{product.unit}</p>
 
         <div className="product-bottom">

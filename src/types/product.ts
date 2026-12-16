@@ -30,6 +30,28 @@ export interface OptionVariant {
   priceDelta?: number;
 }
 
+export interface ProductSizeOption {
+  id: string;
+  label: string;
+  detail?: string;
+  priceDelta?: number;
+}
+
+export interface ProductGalleryImage {
+  src: string;
+  alt: string;
+  objectPosition?: string;
+}
+
+export interface ProductReview {
+  id: string;
+  author: string;
+  rating: number;
+  date: string;
+  comment: string;
+  isSample?: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -42,6 +64,14 @@ export interface Product {
   description: string;
   image: string;
   imageAlt: string;
+  hoverImage?: string;
+  hoverImageAlt?: string;
+  gallery?: ProductGalleryImage[];
+  sizeLabel?: string;
+  sizeOptions?: ProductSizeOption[];
+  rating?: number;
+  reviewCount?: number;
+  reviews?: ProductReview[];
   inStock: boolean;
   featured?: boolean;
   badge?: string;

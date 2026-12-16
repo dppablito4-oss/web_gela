@@ -7,6 +7,7 @@ interface HeaderProps {
   search: string;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
+  onNavigateSection?: (sectionId: string) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
   cartCount: number;
@@ -17,6 +18,7 @@ export function Header({
   search,
   onSearchChange,
   onSearchSubmit,
+  onNavigateSection,
   theme,
   onToggleTheme,
   cartCount,
@@ -42,15 +44,27 @@ export function Header({
     };
   }, []);
 
+  const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    if (!onNavigateSection) return;
+    event.preventDefault();
+    onNavigateSection(sectionId);
+  };
+
   return (
     <header className="store-header" ref={headerRef}>
       <div className="container header-layout">
-        <StoreBrand />
+        <StoreBrand onClick={(e) => handleNavClick(e, 'inicio')} />
 
         <nav className="header-nav" aria-label="Navegación principal">
-          <a href="#catalogo">Catálogo</a>
-          <a href="#servicios">Servicios y UNHEVAL</a>
-          <a href="#visitanos">Visítanos</a>
+          <a href="#catalogo" onClick={(e) => handleNavClick(e, 'catalogo')}>
+            Catálogo
+          </a>
+          <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
+            Servicios y UNHEVAL
+          </a>
+          <a href="#visitanos" onClick={(e) => handleNavClick(e, 'visitanos')}>
+            Visítanos
+          </a>
         </nav>
 
         <form

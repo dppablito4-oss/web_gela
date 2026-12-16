@@ -1,0 +1,412 @@
+import { useEffect, useMemo, useState } from 'react';
+import { CATEGORY_MAP } from '../data/categories';
+import type { Product, ProductReview } from '../types/product';
+import { formatPrice } from '../utils/formatPrice';
+import { ProductGrid } from './ProductGrid';
+import { ProductImage } from './ProductImage';
+import { RatingStars } from './RatingStars';
+import Magnet from './reactbits/Magnet';
+import { StoreIcon } from './StoreIcon';
+
+interface ProductDetailPageProps {
+  product: Product;
+  relatedProducts: Product[];
+  onBack: () => void;
+  onSelectProduct: (product: Product) => void;
+  onAddToCart: (product: Product, quantity: number, selectedSizeLabel?: string, priceOverride?: number) => void;
+  onQuickAddRelated: (product: Product) => void;
+  onOpenCart: () => void;
+  onAddReview: (productId: string, review: Omit<ProductReview, 'id' | 'date'>) => void;
+}
+
+export function ProductDetailPage({
+  product,
+  relatedProducts,
+  onBack,
+  onSelectProduct,
+  onAddToCart,
+  onQuickAddRelated,
+  onOpenCart,
+  onAddReview,
+}: ProductDetailPageProps) {
+  const gallery = useMemo(
+    () =>
+      product.gallery && product.gallery.length > 0
+        ? product.gallery
+        : [{ src: product.image, alt: product.imageAlt }],
+    [product],
+  );
+
+  const sizeOptions = useMemo(
+    () =>
+      product.sizeOptions && product.sizeOptions.length > 0
+        ? product.sizeOptions
+        : [{ id: 'default', label: product.unit, detail: 'Presentación estándar', priceDelta: 0 }],
+    [product],
+  );
+
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [selectedSizeId, setSelectedSizeId] = useState(sizeOptions[0].id);
+  const [quantity, setQuantity] = useState(1);
+  const [addedFeedback, setAddedFeedback] = useState(false);
+
+  // Estado del formulario de reseñas
+  const [reviewAuthor, setReviewAuthor] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSuccess, setReviewSuccess] = useState(false);
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+    setSelectedSizeId(sizeOptions[0].id);
+    setQuantity(1);
+    setAddedFeedback(false);
+    setReviewError('');
+    setReviewSuccess(false);
+  }, [product.id, sizeOptions]);
+
+  const activeSize =
+    sizeOptions.find((option) => option.id === selectedSizeId) ?? sizeOptions[0];
+  const unitPrice = Math.max(0.5, product.price + (activeSize.priceDelta ?? 0));
+  const previousPrice =
+    product.previousPrice !== undefined
+      ? Math.max(unitPrice, product.previousPrice + (activeSize.priceDelta ?? 0))
+      : undefined;
+  const onSale = previousPrice !== undefined && previousPrice > unitPrice;
+
+  const activePhoto = gallery[activeImageIndex] ?? gallery[0];
+  const reviews = product.reviews ?? [];
+  const category = CATEGORY_MAP[product.category];
+
+  const handleAdd = () => {
+    onAddToCart(product, quantity, activeSize.label, unitPrice);
+    setAddedFeedback(true);
+  };
+
+  const handleReviewSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const author = reviewAuthor.trim();
+    const comment = reviewComment.trim();
+    if (!author || !comment) {
+      setReviewError('Escribe tu nombre y un breve comentario para publicar la reseña.');
+      setReviewSuccess(false);
+      return;
+    }
+    onAddReview(product.id, {
+      author,
+      rating: reviewRating,
+      comment,
+      isSample: false,
+    });
+    setReviewAuthor('');
+    setReviewRating(5);
+    setReviewComment('');
+    setReviewError('');
+    setReviewSuccess(true);
+  };
+
+  return (
+    <div className="pdp-page">
+      <div className="container">
+        <div className="pdp-topbar">
+          <button type="button" className="button button-quiet pdp-back-btn" onClick={onBack}>
+            <StoreIcon name="arrow" size={16} />
+            <span>Volver al catálogo</span>
+          </button>
+
+          <nav className="pdp-breadcrumb" aria-label="Ruta del producto">
+            <a href="#catalogo" onClick={(e) => { e.preventDefault(); onBack(); }}>
+              Catálogo
+            </a>
+            <span aria-hidden="true">/</span>
+            <span>{category.label}</span>
+            <span aria-hidden="true">/</span>
+            <strong aria-current="page">{product.name}</strong>
+          </nav>
+        </div>
+
+        <section className="pdp-grid" aria-labelledby="pdp-title">
+          {/* Izquierda: galería con miniaturas a la izquierda */}
+          <div className="pdp-gallery">
+            <div className="pdp-thumbs" role="group" aria-label="Miniaturas del producto">
+              {gallery.map((item, index) => (
+                <button
+                  key={`${item.src}-${index}`}
+                  type="button"
+                  className={`pdp-thumb${index === activeImageIndex ? ' is-active' : ''}`}
+                  aria-pressed={index === activeImageIndex}
+                  aria-label={`Ver imagen ${index + 1} de ${gallery.length}: ${item.alt}`}
+                  onClick={() => setActiveImageIndex(index)}
+                >
+                  <ProductImage
+                    src={item.src}
+                    alt=""
+                    fallbackLabel={`${index + 1}`}
+                    eager
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="pdp-main-stage">
+              <ProductImage
+                src={activePhoto.src}
+                alt={activePhoto.alt}
+                fallbackLabel="Foto no disponible"
+                className="pdp-main-image"
+                eager
+              />
+              {onSale && <span className="product-sale-tag">Oferta</span>}
+            </div>
+          </div>
+
+          {/* Derecha: título, precio, selector de tamaño, agregar al pedido y reseñas */}
+          <div className="pdp-summary">
+            <p className="pdp-category">{category.label}</p>
+            <h1 id="pdp-title" className="pdp-title">
+              {product.name}
+            </h1>
+
+            <div className="pdp-rating-row">
+              <RatingStars
+                rating={product.rating}
+                reviewCount={product.reviewCount}
+                size={16}
+              />
+              <a href="#pdp-reviews" className="pdp-reviews-anchor">
+                Ver reseñas
+              </a>
+            </div>
+
+            <div className={`pdp-price-block${onSale ? ' product-on-sale' : ''}`}>
+              {onSale && previousPrice !== undefined && (
+                <s>
+                  <span className="sr-only">Antes </span>
+                  {formatPrice(previousPrice)}
+                </s>
+              )}
+              <span className="pdp-price-current">{formatPrice(unitPrice)}</span>
+              <span className="pdp-unit-chip">{activeSize.label}</span>
+            </div>
+
+            <p className="pdp-description">{product.description}</p>
+
+            {/* Selector de tamaño / formato */}
+            <fieldset className="pdp-size-fieldset">
+              <legend className="field-label">
+                {product.sizeLabel || 'Tamaño o presentación'}
+              </legend>
+              <div className="pdp-size-options">
+                {sizeOptions.map((option) => {
+                  const isSelected = option.id === activeSize.id;
+                  const delta = option.priceDelta ?? 0;
+                  return (
+                    <label
+                      key={option.id}
+                      className={`pdp-size-option${isSelected ? ' is-selected' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="pdp-size"
+                        value={option.id}
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedSizeId(option.id);
+                          setAddedFeedback(false);
+                        }}
+                      />
+                      <span className="pdp-size-title">{option.label}</span>
+                      {option.detail && (
+                        <small className="pdp-size-detail">{option.detail}</small>
+                      )}
+                      {delta !== 0 && (
+                        <span className="pdp-size-delta">
+                          {delta > 0 ? `+${formatPrice(delta)}` : formatPrice(delta)}
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            {/* Stepper + Botón magnético Agregar al pedido */}
+            <div className="pdp-buy-row">
+              <div className="qty-stepper" aria-label={`Cantidad de ${product.name}`}>
+                <button
+                  type="button"
+                  className="qty-btn"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  aria-label="Disminuir cantidad"
+                  disabled={quantity <= 1}
+                >
+                  <StoreIcon name="minus" size={16} />
+                </button>
+                <span className="qty-value" aria-live="polite">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  className="qty-btn"
+                  onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                  aria-label="Aumentar cantidad"
+                >
+                  <StoreIcon name="plus" size={16} />
+                </button>
+              </div>
+
+              <Magnet
+                padding={80}
+                maxOffset={10}
+                magnetStrength={4}
+                spring={{ stiffness: 180, damping: 16, mass: 1 }}
+                wrapperClassName="magnet-wrap pdp-magnet-wrap"
+              >
+                <button
+                  type="button"
+                  className="button button-primary pdp-add-btn"
+                  onClick={handleAdd}
+                >
+                  Agregar al pedido · {formatPrice(unitPrice * quantity)}
+                </button>
+              </Magnet>
+            </div>
+
+            {addedFeedback && (
+              <div className="modal-added-bar" role="status">
+                <span>
+                  Se {quantity === 1 ? 'agregó 1 unidad' : `agregaron ${quantity} unidades`} ({activeSize.label}) a tu pedido.
+                </span>
+                <button type="button" className="button button-quiet" onClick={onOpenCart}>
+                  Ver pedido
+                </button>
+              </div>
+            )}
+
+            <dl className="product-specs pdp-specs">
+              <div>
+                <dt>{product.sizeLabel || 'Presentación'}</dt>
+                <dd>{activeSize.label}</dd>
+              </div>
+              {product.specs.map((spec) => (
+                <div key={spec.label}>
+                  <dt>{spec.label}</dt>
+                  <dd>{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* Sección de reseñas integrada a la derecha */}
+            <section id="pdp-reviews" className="pdp-reviews" aria-labelledby="pdp-reviews-heading">
+              <div className="pdp-reviews-header">
+                <div>
+                  <h2 id="pdp-reviews-heading">Reseñas</h2>
+                  <p className="pdp-reviews-note">
+                    Las valoraciones iniciales son de muestra; puedes publicar tu propia opinión.
+                  </p>
+                </div>
+                <RatingStars
+                  rating={product.rating}
+                  reviewCount={reviews.length}
+                  size={15}
+                />
+              </div>
+
+              <ul className="pdp-reviews-list">
+                {reviews.map((review) => (
+                  <li key={review.id} className="pdp-review-card">
+                    <div className="pdp-review-meta">
+                      <strong>{review.author}</strong>
+                      <span>{review.date}</span>
+                    </div>
+                    <RatingStars rating={review.rating} showCount={false} size={13} />
+                    <p className="pdp-review-comment">{review.comment}</p>
+                  </li>
+                ))}
+              </ul>
+
+              <form className="pdp-review-form" onSubmit={handleReviewSubmit} noValidate>
+                <h3>Deja tu reseña</h3>
+                <div className="pdp-review-form-row">
+                  <div className="form-field">
+                    <label htmlFor="pdp-review-author" className="field-label">
+                      Tu nombre
+                    </label>
+                    <input
+                      id="pdp-review-author"
+                      type="text"
+                      className="field-input"
+                      placeholder="Ej. Luis Paredes"
+                      value={reviewAuthor}
+                      onChange={(e) => setReviewAuthor(e.currentTarget.value)}
+                    />
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="pdp-review-rating" className="field-label">
+                      Calificación
+                    </label>
+                    <select
+                      id="pdp-review-rating"
+                      className="field-select"
+                      value={reviewRating}
+                      onChange={(e) => setReviewRating(Number(e.currentTarget.value))}
+                    >
+                      <option value={5}>5 estrellas</option>
+                      <option value={4}>4 estrellas</option>
+                      <option value={3}>3 estrellas</option>
+                      <option value={2}>2 estrellas</option>
+                      <option value={1}>1 estrella</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="pdp-review-comment" className="field-label">
+                    Comentario
+                  </label>
+                  <textarea
+                    id="pdp-review-comment"
+                    rows={3}
+                    className="field-input field-textarea"
+                    placeholder="¿Qué te pareció la calidad o presentación en tienda?"
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.currentTarget.value)}
+                  />
+                </div>
+
+                {reviewError && (
+                  <p className="field-error" role="alert">
+                    {reviewError}
+                  </p>
+                )}
+
+                {reviewSuccess && (
+                  <p className="ticket-status" role="status">
+                    Reseña publicada correctamente.
+                  </p>
+                )}
+
+                <button type="submit" className="button button-outline">
+                  Publicar reseña
+                </button>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        {relatedProducts.length > 0 && (
+          <section className="pdp-related" aria-labelledby="pdp-related-heading">
+            <h2 id="pdp-related-heading">También te puede interesar</h2>
+            <ProductGrid
+              products={relatedProducts}
+              onSelectProduct={onSelectProduct}
+              onAddToCart={onQuickAddRelated}
+            />
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

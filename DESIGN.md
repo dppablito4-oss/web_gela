@@ -37,3 +37,10 @@ Todos los pares de texto/superficie cumplen WCAG AA (`>= 4.5:1`).
 - **Componentes React Bits y microinteracciones**: `SplitText` letra por letra en titular del Hero, `ShapeGrid` sutil detrás del Hero, `Magnet` (`80px` radio, `10px` máx. desplazamiento) en acciones principales, `CountUp` (`1.5s`) en cifras reales del catálogo/UNHEVAL, elevación `-2px` en botones y escala `1.02` en tarjetas (`200ms ease-out`).
 - **Accesibilidad y movimiento**: objetivos táctiles `>= 44px`, `:focus-visible` de `3px solid var(--focus)`, focus trap completo en `<CartDrawer />`, y animaciones pausadas/desactivadas automáticamente bajo `@media (prefers-reduced-motion: reduce)`.
 
+## 5. Perfil Premium Dark Mode (`feat/premium-dark-mode`)
+
+- **Lienzo y tinta**: fondo `#0B0B0C` (`--page`), superficies elevadas `#121215` / `#16161A` / `#1A1A1F`, texto `#EDEDED` (`--ink`) y texto secundario `#A1A1AA`.
+- **Acento único**: Carmín Gela (`#D92B43` en controles primarios con texto `#FFFFFF`, `#FF6B81` para texto, foco y estrellas).
+- **Bordes y glows**: bordes sutiles de `1px` (`rgba(255, 255, 255, 0.09)` / `0.16`) y glows suaves (`--glow-primary`, `--glow-surface`) aplicados únicamente en elementos clave (`.button-primary`, `.store-hero`, `.exam-sheet`, `.cart-badge.is-active` y `.pdp-thumb.is-active`).
+
+

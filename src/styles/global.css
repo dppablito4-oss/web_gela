@@ -2316,3 +2316,30 @@ main [id] {
     transform: translateY(0) scale(0.98);
   }
 }
+
+/* Premium Dark Mode: glows suaves solo en elementos clave y acento único */
+:root[data-theme='dark'] .button-primary {
+  box-shadow: var(--glow-primary);
+}
+
+:root[data-theme='dark'] .store-hero {
+  box-shadow: var(--glow-surface);
+}
+
+:root[data-theme='dark'] .exam-sheet {
+  box-shadow: var(--glow-surface), var(--shadow-overlay);
+}
+
+:root[data-theme='dark'] .cart-badge.is-active {
+  box-shadow: 0 0 14px rgb(217 43 67 / 42%);
+}
+
+:root[data-theme='dark'] .pdp-thumb.is-active,
+:root[data-theme='dark'] .pdp-thumb[aria-pressed='true'] {
+  box-shadow: 0 0 16px rgb(217 43 67 / 32%);
+}
+
+:root[data-theme='dark'] .counter-service-icon {
+  background: var(--brand-crimson-soft);
+}
+

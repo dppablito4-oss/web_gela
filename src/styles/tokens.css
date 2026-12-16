@@ -67,44 +67,46 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --brand-crimson: #c92a3f;
-  --brand-crimson-hover: #df3a4f;
-  --brand-crimson-soft: #3a1a20;
-  --brand-wordmark: #f4ecee;
+  --brand-crimson: #d92b43;
+  --brand-crimson-hover: #eb3b53;
+  --brand-crimson-soft: rgb(217 43 67 / 14%);
+  --brand-wordmark: #ededed;
 
-  --page: #111618;
-  --surface: #181f22;
-  --surface-raised: #1f282c;
-  --surface-quiet: #232d31;
+  --page: #0b0b0c;
+  --surface: #121215;
+  --surface-raised: #16161a;
+  --surface-quiet: #1a1a1f;
 
-  --ink: #f1f4f3;
-  --muted: #b8c5c7;
-  --subtle: #9eb0b3;
-  --line: #2e3b3f;
-  --control-border: #6c7f82;
+  --ink: #ededed;
+  --muted: #a1a1aa;
+  --subtle: #8c8c96;
+  --line: rgb(255 255 255 / 9%);
+  --control-border: rgb(255 255 255 / 16%);
 
-  --accent-fill: #c92a3f;
-  --accent-hover: #df3a4f;
+  --accent-fill: #d92b43;
+  --accent-hover: #eb3b53;
   --accent-ink: #ffffff;
-  --accent-text: #ff95a2;
-  --focus: #ffd35b;
+  --accent-text: #ff6b81;
+  --focus: #ff6b81;
 
-  --star-fill: #ffd35b;
-  --star-empty: #3a4a4f;
-  --status-success-bg: #173326;
-  --status-success-ink: #9ae0bc;
-  --status-danger-bg: #3b1920;
-  --status-danger-ink: #ffb0ba;
+  --star-fill: #ff6b81;
+  --star-empty: rgb(255 255 255 / 16%);
+  --status-success-bg: rgb(255 255 255 / 6%);
+  --status-success-ink: #ededed;
+  --status-danger-bg: rgb(217 43 67 / 16%);
+  --status-danger-ink: #ff8a9b;
 
-  --counter-bg: #152226;
-  --counter-surface: #1d2e33;
-  --counter-ink: #f1f4f3;
-  --counter-muted: #b8c5c7;
-  --counter-line: #2d4248;
-  --counter-accent: #ffd35b;
-  --counter-accent-ink: #0f2a2e;
+  --counter-bg: #0f0f12;
+  --counter-surface: #141418;
+  --counter-ink: #ededed;
+  --counter-muted: #a1a1aa;
+  --counter-line: rgb(255 255 255 / 9%);
+  --counter-accent: #ff6b81;
+  --counter-accent-ink: #0b0b0c;
 
-  --shadow-card: 0 14px 32px rgb(0 0 0 / 34%);
-  --shadow-button-hover: 0 10px 22px rgb(0 0 0 / 45%);
-  --shadow-overlay: 0 24px 60px rgb(0 0 0 / 55%);
+  --shadow-card: 0 12px 30px rgb(0 0 0 / 50%);
+  --shadow-button-hover: 0 0 24px rgb(217 43 67 / 32%), 0 10px 24px rgb(0 0 0 / 55%);
+  --shadow-overlay: 0 24px 64px rgb(0 0 0 / 72%);
+  --glow-primary: 0 0 28px rgb(217 43 67 / 28%), 0 10px 26px rgb(0 0 0 / 55%);
+  --glow-surface: 0 0 48px rgb(217 43 67 / 10%);
 }

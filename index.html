@@ -21,14 +21,10 @@
         try {
           var stored = localStorage.getItem('copias-gela-theme');
           var theme =
-            stored === 'light' || stored === 'dark'
-              ? stored
-              : window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
+            stored === 'light' || stored === 'dark' ? stored : 'dark';
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {
-          // Si localStorage no está disponible, se usa CSS prefers-color-scheme
+          document.documentElement.setAttribute('data-theme', 'dark');
         }
       })();
     </script>

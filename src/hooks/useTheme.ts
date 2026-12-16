@@ -5,7 +5,7 @@ export type ThemeMode = 'light' | 'dark';
 const STORAGE_KEY = 'copias-gela-theme';
 
 function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
 
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -16,7 +16,7 @@ function getInitialTheme(): ThemeMode {
     // Ignora errores de almacenamiento restringido
   }
 
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 export function useTheme() {

@@ -23,10 +23,10 @@ export function Hero({ theme }: HeroProps) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const gridLineColor = theme === 'dark' ? '#2c3a40' : '#d2dcda';
-  const gridHoverColor = theme === 'dark' ? '#e14b5f' : '#a82032';
+  const gridLineColor = theme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#d2dcda';
+  const gridHoverColor = theme === 'dark' ? '#d92b43' : '#a82032';
   const gridHoverFill =
-    theme === 'dark' ? 'rgba(201, 42, 63, 0.14)' : 'rgba(168, 32, 50, 0.07)';
+    theme === 'dark' ? 'rgba(217, 43, 67, 0.14)' : 'rgba(168, 32, 50, 0.07)';
 
   return (
     <section className="store-hero" aria-labelledby="hero-heading">

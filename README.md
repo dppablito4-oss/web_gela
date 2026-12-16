@@ -1,45 +1,40 @@
 # Copias Gela — Tienda Online de Librería y Centro de Fotocopiado
 
-Base técnica del sitio web de **Copias Gela**, enfocada en la presentación clara y cálida de artículos de librería, útiles escolares, oficina y papelería (90%–95%), junto con una sección dedicada a servicios de fotocopiado y venta de exámenes de admisión UNHEVAL (5%–10%).
+Sitio web de **Copias Gela**, enfocado en la venta de artículos de librería, útiles escolares, oficina y papelería (90%–95%), con sección dedicada a fotocopiado y venta de exámenes de admisión UNHEVAL (5%–10%), carrito con ticket visual SVG para WhatsApp y Panel Admin CMS preparado para Supabase.
 
-## Características de esta primera versión
+## Funcionalidades incluidas
 
-- **Catálogo navegable separado de la interfaz** (`src/data/products.ts` y `src/data/categories.ts`) con 21 productos de ejemplo en 6 categorías: Cuadernos, Escritura y marcado, Arte y pintura, Papelería, Útiles escolares y Artículos de oficina.
-- **Búsqueda y filtros combinables:** búsqueda tolerante a tildes, filtro por categoría en píldoras con contador, rango de precio, solo disponibles y ordenamiento.
-- **Ficha de producto accesible:** modal con trampa de foco, cierre con tecla `Escape` y restauración de foco al cerrar.
-- **Imágenes resilientes:** el componente `ProductImage` muestra un respaldo visual limpio si una imagen no carga.
-- **Modo claro y modo oscuro automático:** respeta la preferencia del dispositivo (`prefers-color-scheme`) e incluye selector manual con persistencia local.
-- **Sección de servicios y material académico:** fotocopias B/N y a color, espiralados y anillados (aclarando que no se realiza impresión digital ni escaneo) y exámenes de admisión UNHEVAL desde 2020 por áreas, carreras y modalidades.
-- **Sin dependencias de UI innecesarias:** construido con React, TypeScript, Vite y CSS nativo con tokens de diseño (`src/styles/tokens.css`).
+- **Catálogo navegable por categorías:** Cuadernos (A4 y A5), Escritura y marcado, Arte y pintura (APU, témperas, crayones, pinceles), Papelería (papel bond **Report** y **Milenium** en A4, A3 y oficio; cartulinas estándar y de hilo; papel de regalo), Útiles escolares y Artículos de oficina.
+- **Variantes de colores y marcas:** selección de colores primarios, secundarios y puntuales (rojo, azul, amarillo, verde, naranja, violeta, negro, blanco, celeste, rosado) y marcas de papel bond (`Report` y `Milenium`), ampliables desde el CMS.
+- **Exámenes de admisión UNHEVAL agregables al pedido:** selector por modalidad (Examen General Modalidades I y II, Examen de Modalidades, Quinto Preferencial, CEPREVAL), área/carreras y año (2020 en adelante).
+- **Carrito con ticket visual SVG y envío por WhatsApp:**
+  - Genera un **ticket visual en SVG** en el navegador (descargable como **PNG** listo para adjuntar en WhatsApp o como **SVG**).
+  - Medios de pago permitidos: **Efectivo, Yape y Plin** (sin transferencias ni tarjetas).
+  - Recojo en tienda: **Frente a la UNHEVAL, Jirón Monseñor Sardiñas N.º 112**.
+- **Panel Admin CMS organizado por categorías (Supabase + respaldo local):** permite agregar, editar o eliminar productos, cargar URLs de imágenes y añadir nuevas variantes de colores o marcas. Funciona inmediatamente en modo local y se sincroniza automáticamente al configurar Supabase.
+- **Modo claro y modo oscuro:** se adapta automáticamente a la preferencia del dispositivo (`prefers-color-scheme`) e incluye botón manual.
 
-## Cómo ejecutar el proyecto localmente
-
-Requisitos: **Node.js 18+** y **npm**.
+## Configuración y ejecución local
 
 ```bash
 # 1. Instalar dependencias
 npm install
 
-# 2. Iniciar el servidor de desarrollo
+# 2. (Opcional) Copiar variables de entorno y configurar WhatsApp y Supabase
+cp .env.example .env
+
+# 3. Iniciar en desarrollo
 npm run dev
 
-# 3. Verificar tipos y compilar para producción
+# 4. Verificar tipos y compilar para producción
 npm run build
-
-# 4. Previsualizar la compilación de producción
-npm run preview
 ```
 
-## Estructura principal
+### Conectar Supabase para el Panel CMS
 
-```text
-src/
-├── components/   # Componentes reutilizables (Header, Hero, CategoryPills, FilterBar, ProductGrid, ProductCard, ProductModal, ServicesSection, Footer)
-├── data/         # Catálogo de productos, categorías y datos de servicios/UNHEVAL
-├── hooks/        # Hook de tema claro/oscuro (useTheme)
-├── styles/       # Tokens de diseño (tokens.css) y estilos responsivos (global.css)
-├── types/        # Interfaces de TypeScript
-└── utils/        # Formato de moneda (S/) y lógica pura de filtrado/ordenamiento
-```
+1. Crea un proyecto en [Supabase](https://supabase.com/).
+2. Abre el **SQL Editor** y ejecuta el archivo `supabase/schema.sql`.
+3. Coloca `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y tu número real en `VITE_WHATSAPP_NUMBER` dentro de `.env`.
+4. Reinicia `npm run dev` y el Panel CMS se conectará automáticamente a tu base de datos.
 
-> Las referencias visuales originales se mantienen intactas en `DESIGN.md` y `DESING_MDs/DESING_starbuks.md`.
+> Las referencias visuales originales permanecen intactas en `DESIGN.md` y `DESING_MDs/DESING_starbuks.md`.

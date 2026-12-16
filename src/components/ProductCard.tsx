@@ -10,6 +10,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onSelectProduct }: ProductCardProps) {
   const category = CATEGORY_MAP[product.category];
+  const colorCount = product.colorVariants?.length ?? 0;
+  const visibleColors = product.colorVariants?.slice(0, 6) ?? [];
 
   return (
     <article className="product-card">
@@ -30,6 +32,23 @@ export function ProductCard({ product, onSelectProduct }: ProductCardProps) {
         <h3 className="product-title">{product.name}</h3>
         <p className="product-description">{product.shortDescription}</p>
 
+        {visibleColors.length > 0 && (
+          <div className="card-swatch-row" aria-label={`Disponible en ${colorCount} colores`}>
+            {visibleColors.map((color) => (
+              <span
+                key={color.id}
+                className="card-swatch-dot"
+                style={{ backgroundColor: color.hex }}
+                title={color.name}
+                aria-hidden="true"
+              />
+            ))}
+            {colorCount > visibleColors.length && (
+              <span className="card-swatch-more">+{colorCount - visibleColors.length}</span>
+            )}
+          </div>
+        )}
+
         <div className="product-footer">
           <div className="price-block">
             <span className="product-price">{formatPrice(product.price)}</span>
@@ -40,9 +59,11 @@ export function ProductCard({ product, onSelectProduct }: ProductCardProps) {
             type="button"
             className="btn btn-primary"
             onClick={() => onSelectProduct(product)}
-            aria-label={`Ver detalle de ${product.name}`}
+            aria-label={`Elegir o ver detalle de ${product.name}`}
           >
-            Ver detalle
+            {colorCount > 0 || (product.optionVariants?.length ?? 0) > 0
+              ? 'Elegir'
+              : 'Ver detalle'}
           </button>
         </div>
       </div>

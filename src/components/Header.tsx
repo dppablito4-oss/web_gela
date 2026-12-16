@@ -6,9 +6,20 @@ interface HeaderProps {
   onSearchChange: (value: string) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  cartCount: number;
+  onOpenCart: () => void;
+  onOpenAdmin: () => void;
 }
 
-export function Header({ search, onSearchChange, theme, onToggleTheme }: HeaderProps) {
+export function Header({
+  search,
+  onSearchChange,
+  theme,
+  onToggleTheme,
+  cartCount,
+  onOpenCart,
+  onOpenAdmin,
+}: HeaderProps) {
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape' && search) {
       onSearchChange('');
@@ -71,7 +82,7 @@ export function Header({ search, onSearchChange, theme, onToggleTheme }: HeaderP
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Buscar cuadernos, lapiceros, APU, bond..."
+              placeholder="Buscar cuadernos, Report, Milenium, APU..."
               autoComplete="off"
             />
             {search && (
@@ -100,6 +111,16 @@ export function Header({ search, onSearchChange, theme, onToggleTheme }: HeaderP
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={onOpenAdmin}
+            aria-label="Abrir panel de administración CMS"
+            title="Panel Admin CMS"
+          >
+            <span>CMS</span>
+          </button>
+
           <button
             type="button"
             className="theme-toggle"
@@ -144,7 +165,31 @@ export function Header({ search, onSearchChange, theme, onToggleTheme }: HeaderP
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
             )}
-            <span>{theme === 'dark' ? 'Claro' : 'Oscuro'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-primary cart-header-btn"
+            onClick={onOpenCart}
+            aria-label={`Abrir carrito con ${cartCount} productos`}
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <span>Pedido</span>
+            {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
           </button>
         </div>
       </div>

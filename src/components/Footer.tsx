@@ -1,28 +1,30 @@
+import { STORE_CONFIG } from '../config/store';
+
 export function Footer() {
   return (
     <footer className="site-footer">
       <div className="container">
         <div className="footer-grid">
           <div>
-            <h2 className="footer-title">Copias Gela</h2>
+            <h2 className="footer-title">{STORE_CONFIG.name}</h2>
             <p className="footer-text">
               Librería, útiles escolares, artículos de oficina y papelería para todo público.
               También ofrecemos fotocopias B/N y color, espiralados, anillados y exámenes de
-              admisión UNHEVAL.
+              admisión UNHEVAL desde 2020.
             </p>
           </div>
 
           <div>
-            <h3 className="footer-heading">Secciones</h3>
+            <h3 className="footer-heading">Recojo y pagos</h3>
             <ul className="footer-list">
               <li>
-                <a href="#inicio">Inicio</a>
+                <strong>Dirección:</strong> {STORE_CONFIG.pickupAddress}
               </li>
               <li>
-                <a href="#catalogo">Catálogo de librería</a>
+                <strong>Pagos:</strong> Efectivo, Yape y Plin (sin transferencias ni tarjetas).
               </li>
               <li>
-                <a href="#servicios">Fotocopias y exámenes UNHEVAL</a>
+                <strong>Pedidos:</strong> Ticket visual y coordinación por WhatsApp.
               </li>
             </ul>
           </div>
@@ -37,8 +39,10 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Copias Gela — Librería y centro de fotocopiado</span>
-          <span>Catálogo base · Próximamente carrito y pedidos</span>
+          <span>
+            © {new Date().getFullYear()} {STORE_CONFIG.name} — {STORE_CONFIG.tagline}
+          </span>
+          <span>{STORE_CONFIG.pickupAddress}</span>
         </div>
       </div>
     </footer>

@@ -1,20 +1,30 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
-import type { Product } from '../types/product';
+import type { CartItem, ColorVariant, Product } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import { ProductImage } from './ProductImage';
 
 interface ProductModalProps {
   product: Product | null;
   onClose: () => void;
+  onAddToCart: (item: CartItem) => void;
 }
 
-export function ProductModal({ product, onClose }: ProductModalProps) {
+export function ProductModal({ product, onClose, onAddToCart }: ProductModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [selectedColor, setSelectedColor] = useState<ColorVariant | undefined>(undefined);
+  const [selectedOption, setSelectedOption] = useState<string>('');
+  const [quantity, setQuantity] = useState(1);
+  const [addedFeedback, setAddedFeedback] = useState(false);
 
   useEffect(() => {
     if (!product) return;
+
+    setSelectedColor(product.colorVariants?.[0]);
+    setSelectedOption(product.optionVariants?.[0]?.label ?? '');
+    setQuantity(1);
+    setAddedFeedback(false);
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const originalOverflow = document.body.style.overflow;
@@ -58,6 +68,30 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
   if (!product) return null;
 
   const category = CATEGORY_MAP[product.category];
+
+  const handleAdd = () => {
+    const keyParts = [
+      product.id,
+      selectedOption || 'default-opt',
+      selectedColor?.id || 'default-color',
+    ];
+
+    onAddToCart({
+      key: keyParts.join('::'),
+      productId: product.id,
+      name: product.name,
+      categoryLabel: category?.label ?? product.category,
+      unitPrice: product.price,
+      unit: product.unit,
+      quantity,
+      image: product.image,
+      selectedColor,
+      selectedOption: selectedOption || undefined,
+    });
+
+    setAddedFeedback(true);
+    window.setTimeout(() => setAddedFeedback(false), 1800);
+  };
 
   return (
     <div
@@ -122,10 +156,57 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
 
             <div className="modal-price-row">
               <span className="modal-price">{formatPrice(product.price)}</span>
-              <span className="product-unit">· {product.unit} · {product.brand}</span>
+              <span className="product-unit">
+                · {product.unit} · {product.brand}
+              </span>
             </div>
 
             <p className="modal-description">{product.description}</p>
+
+            {(product.optionVariants?.length ?? 0) > 0 && (
+              <div className="variant-block">
+                <span className="filter-label">
+                  {product.optionLabel || 'Opción'}: <strong>{selectedOption}</strong>
+                </span>
+                <div className="variant-pill-row" role="group" aria-label={product.optionLabel || 'Opciones'}>
+                  {product.optionVariants?.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`color-chip-btn ${selectedOption === opt.label ? 'is-active' : ''}`}
+                      onClick={() => setSelectedOption(opt.label)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(product.colorVariants?.length ?? 0) > 0 && (
+              <div className="variant-block">
+                <span className="filter-label">
+                  Color: <strong>{selectedColor?.name ?? 'Seleccionar'}</strong>
+                </span>
+                <div className="variant-pill-row" role="group" aria-label="Seleccionar color">
+                  {product.colorVariants?.map((color) => (
+                    <button
+                      key={color.id}
+                      type="button"
+                      className={`color-chip-btn ${selectedColor?.id === color.id ? 'is-active' : ''}`}
+                      onClick={() => setSelectedColor(color)}
+                    >
+                      <span
+                        className="inline-swatch"
+                        style={{ backgroundColor: color.hex }}
+                        aria-hidden="true"
+                      />
+                      <span>{color.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <dl className="specs-list">
               {product.specs.map((spec) => (
@@ -136,14 +217,39 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
               ))}
             </dl>
 
-            <p className="modal-roadmap-note">
-              Catálogo informativo de <strong>Copias Gela</strong>. El carrito de compras y los
-              pedidos en línea se habilitarán en la siguiente etapa.
-            </p>
+            <div className="modal-purchase-bar">
+              <div className="qty-stepper" aria-label="Cantidad">
+                <button
+                  type="button"
+                  className="qty-btn"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  aria-label="Disminuir cantidad"
+                >
+                  −
+                </button>
+                <span className="qty-value">{quantity}</span>
+                <button
+                  type="button"
+                  className="qty-btn"
+                  onClick={() => setQuantity((q) => q + 1)}
+                  aria-label="Aumentar cantidad"
+                >
+                  +
+                </button>
+              </div>
 
-            <div>
-              <button type="button" className="btn btn-secondary" onClick={onClose}>
-                Volver al catálogo
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!product.inStock}
+                onClick={handleAdd}
+                style={{ flex: 1 }}
+              >
+                {addedFeedback
+                  ? '¡Agregado al pedido!'
+                  : product.inStock
+                    ? `Agregar al pedido · ${formatPrice(product.price * quantity)}`
+                    : 'Sin stock por ahora'}
               </button>
             </div>
           </div>

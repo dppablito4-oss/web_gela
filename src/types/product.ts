@@ -18,6 +18,18 @@ export interface ProductSpec {
   value: string;
 }
 
+export interface ColorVariant {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+export interface OptionVariant {
+  id: string;
+  label: string;
+  priceDelta?: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -34,6 +46,23 @@ export interface Product {
   badge?: string;
   specs: ProductSpec[];
   tags: string[];
+  colorVariants?: ColorVariant[];
+  optionVariants?: OptionVariant[];
+  optionLabel?: string;
+}
+
+export interface CartItem {
+  key: string;
+  productId: string;
+  name: string;
+  categoryLabel: string;
+  unitPrice: number;
+  unit: string;
+  quantity: number;
+  image?: string;
+  selectedColor?: ColorVariant;
+  selectedOption?: string;
+  customMeta?: string;
 }
 
 export type PriceRangeId = 'all' | 'under-10' | '10-to-25' | 'over-25';
@@ -60,4 +89,5 @@ export interface UnhevalExamModality {
   title: string;
   subtitle: string;
   coverage: string;
+  price: number;
 }

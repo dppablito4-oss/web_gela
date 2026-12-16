@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { AdminCmsModal } from './components/AdminCmsModal';
+import { CartDrawer } from './components/CartDrawer';
 import { CategoryPills } from './components/CategoryPills';
 import { FilterBar } from './components/FilterBar';
 import { Footer } from './components/Footer';
@@ -8,9 +10,15 @@ import { ProductGrid } from './components/ProductGrid';
 import { ProductModal } from './components/ProductModal';
 import { ServicesSection } from './components/ServicesSection';
 import { CATEGORIES, CATEGORY_MAP } from './data/categories';
-import { PRODUCTS } from './data/products';
+import { PRODUCTS as DEFAULT_PRODUCTS } from './data/products';
 import { useTheme } from './hooks/useTheme';
-import type { CategoryId, FilterState, Product } from './types/product';
+import {
+  deleteProductRecord,
+  fetchCatalogProducts,
+  resetLocalCatalog,
+  saveProductRecord,
+} from './services/catalogService';
+import type { CartItem, CategoryId, FilterState, Product } from './types/product';
 import { filterAndSortProducts } from './utils/filterProducts';
 
 const INITIAL_FILTERS: FilterState = {
@@ -21,14 +29,52 @@ const INITIAL_FILTERS: FilterState = {
   sortBy: 'featured',
 };
 
+const CART_STORAGE_KEY = 'copias-gela-cart-v1';
+
+function loadSavedCart(): CartItem[] {
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CartItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function App() {
   const { theme, toggleTheme } = useTheme();
+  const [products, setProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
+  const [catalogSource, setCatalogSource] = useState<'supabase' | 'local'>('local');
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [cartItems, setCartItems] = useState<CartItem[]>(loadSavedCart);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchCatalogProducts().then((result) => {
+      if (!active) return;
+      setProducts(result.products);
+      setCatalogSource(result.source);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // Ignora si el navegador restringe localStorage
+    }
+  }, [cartItems]);
 
   const countsByCategory = useMemo(() => {
     const counts: Record<CategoryId | 'all', number> = {
-      all: PRODUCTS.length,
+      all: products.length,
       cuadernos: 0,
       escritura: 0,
       arte: 0,
@@ -37,16 +83,21 @@ export function App() {
       oficina: 0,
     };
 
-    for (const product of PRODUCTS) {
+    for (const product of products) {
       counts[product.category] += 1;
     }
 
     return counts;
-  }, []);
+  }, [products]);
 
   const filteredProducts = useMemo(
-    () => filterAndSortProducts(PRODUCTS, filters),
-    [filters],
+    () => filterAndSortProducts(products, filters),
+    [products, filters],
+  );
+
+  const totalCartUnits = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems],
   );
 
   const hasActiveFilters =
@@ -58,11 +109,55 @@ export function App() {
 
   const activeCategoryDescription =
     filters.category === 'all'
-      ? 'Explora cuadernos, escritura, arte, papelería, útiles escolares y artículos de oficina.'
+      ? 'Explora cuadernos, escritura, arte, papelería (Report y Milenium), útiles escolares y oficina.'
       : CATEGORY_MAP[filters.category]?.description;
 
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
+  };
+
+  const handleAddToCart = (newItem: CartItem) => {
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.key === newItem.key);
+      if (existing) {
+        return prev.map((item) =>
+          item.key === newItem.key
+            ? { ...item, quantity: item.quantity + newItem.quantity }
+            : item,
+        );
+      }
+      return [...prev, newItem];
+    });
+  };
+
+  const handleUpdateQuantity = (key: string, quantity: number) => {
+    if (quantity <= 0) {
+      setCartItems((prev) => prev.filter((item) => item.key !== key));
+      return;
+    }
+    setCartItems((prev) =>
+      prev.map((item) => (item.key === key ? { ...item, quantity } : item)),
+    );
+  };
+
+  const handleRemoveItem = (key: string) => {
+    setCartItems((prev) => prev.filter((item) => item.key !== key));
+  };
+
+  const handleSaveProduct = async (product: Product) => {
+    const result = await saveProductRecord(product, products);
+    setProducts(result.products);
+    setCatalogSource(result.savedTo);
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    const result = await deleteProductRecord(productId, products);
+    setProducts(result.products);
+    setCatalogSource(result.savedTo);
+  };
+
+  const handleResetCatalog = () => {
+    setProducts(resetLocalCatalog());
   };
 
   return (
@@ -76,6 +171,9 @@ export function App() {
         onSearchChange={(search) => setFilters((prev) => ({ ...prev, search }))}
         theme={theme}
         onToggleTheme={toggleTheme}
+        cartCount={totalCartUnits}
+        onOpenCart={() => setIsCartOpen(true)}
+        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       <main>
@@ -110,7 +208,7 @@ export function App() {
               onlyInStock={filters.onlyInStock}
               sortBy={filters.sortBy}
               totalResults={filteredProducts.length}
-              totalCatalog={PRODUCTS.length}
+              totalCatalog={products.length}
               hasActiveFilters={hasActiveFilters}
               onPriceRangeChange={(priceRange) =>
                 setFilters((prev) => ({ ...prev, priceRange }))
@@ -131,7 +229,7 @@ export function App() {
           </div>
         </section>
 
-        <ServicesSection />
+        <ServicesSection onAddExamToCart={handleAddToCart} />
       </main>
 
       <Footer />
@@ -139,6 +237,26 @@ export function App() {
       <ProductModal
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
+        onAddToCart={handleAddToCart}
+      />
+
+      <CartDrawer
+        isOpen={isCartOpen}
+        items={cartItems}
+        onClose={() => setIsCartOpen(false)}
+        onUpdateQuantity={handleUpdateQuantity}
+        onRemoveItem={handleRemoveItem}
+        onClearCart={() => setCartItems([])}
+      />
+
+      <AdminCmsModal
+        isOpen={isAdminOpen}
+        products={products}
+        catalogSource={catalogSource}
+        onClose={() => setIsAdminOpen(false)}
+        onSaveProduct={handleSaveProduct}
+        onDeleteProduct={handleDeleteProduct}
+        onResetCatalog={handleResetCatalog}
       />
     </>
   );

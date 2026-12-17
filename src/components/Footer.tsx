@@ -1,11 +1,13 @@
 import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { CATEGORIES } from '../data/categories';
 import { STOREFRONT } from '../data/storefront';
+import type { ThemeMode } from '../hooks/useTheme';
 import type { CategoryId } from '../types/product';
 import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
 
 interface FooterProps {
+  theme: ThemeMode;
   onNavigateSection: (sectionId: string) => void;
   onSelectCategory: (category: CategoryId) => void;
   onFilterFavorites: () => void;
@@ -13,6 +15,7 @@ interface FooterProps {
 }
 
 export function Footer({
+  theme,
   onNavigateSection,
   onSelectCategory,
   onFilterFavorites,
@@ -32,7 +35,10 @@ export function Footer({
       <div className="container">
         <div className="footer-top">
           <div className="footer-brand-block">
-            <StoreBrand onClick={(e) => handleNavClick(e, 'inicio')} />
+            <StoreBrand
+              tone={theme === 'dark' ? 'light' : 'dark'}
+              onClick={(e) => handleNavClick(e, 'inicio')}
+            />
             <p className="footer-location">
               <StoreIcon name="pin" size={16} />
               <span>

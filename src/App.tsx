@@ -794,6 +794,7 @@ export default function App() {
       </main>
 
       <Footer
+        theme={theme}
         onNavigateSection={navigateToSection}
         onSelectCategory={handleFilterCategoryFromExternal}
         onFilterFavorites={handleFilterFavorites}

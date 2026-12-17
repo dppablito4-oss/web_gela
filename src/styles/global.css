@@ -139,9 +139,9 @@ main [id] {
 }
 
 .brand-mark {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 42px;
+  height: auto;
+  flex: 0 0 42px;
 }
 
 .header-nav {
@@ -2118,9 +2118,8 @@ main [id] {
   }
 
   .brand-mark {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
+    width: 36px;
+    flex-basis: 36px;
   }
 
   .header-actions {

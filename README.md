@@ -26,7 +26,7 @@ El [workflow de GitHub Pages](.github/workflows/pages.yml) compila los pull requ
 
 ## Estructura y personalización
 
-- **Marca y datos del local**: [src/config/store.ts](src/config/store.ts) y [src/data/storefront.ts](src/data/storefront.ts). El logotipo vectorial está en [public/copias-gela.svg](public/copias-gela.svg).
+- **Marca y datos del local**: [src/config/store.ts](src/config/store.ts) y [src/data/storefront.ts](src/data/storefront.ts). Los SVG de [assest/](assest/) incluyen el logo a color de la cabecera, las variantes monocromáticas del pie y el icono de pestaña.
 - **Catálogo de muestra**: [src/data/demoCatalog.ts](src/data/demoCatalog.ts) y fotos locales en `public/images/`.
 - **Categorías y servicios**: [src/data/categories.ts](src/data/categories.ts) y [src/data/services.ts](src/data/services.ts).
 - **Sistema visual y tokens**: [src/styles/tokens.css](src/styles/tokens.css), [src/styles/global.css](src/styles/global.css) y [DESIGN.md](DESIGN.md).

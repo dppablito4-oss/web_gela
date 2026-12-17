@@ -1,3 +1,4 @@
+import lightLogo from '../../assest/logo-gela-monochrome-light.svg?no-inline';
 import { STOREFRONT } from '../data/storefront';
 
 export type PageTransitionPhase = 'idle' | 'in' | 'out';
@@ -16,9 +17,9 @@ export function PageTransitionOverlay({ phase }: PageTransitionOverlayProps) {
     >
       <div className="page-transition-brand">
         <img
-          src={`${import.meta.env.BASE_URL}copias-gela.svg`}
+          src={lightLogo}
           alt=""
-          width={36}
+          width={41}
           height={36}
         />
         <span>{STOREFRONT.name}</span>

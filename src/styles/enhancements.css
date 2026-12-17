@@ -1762,6 +1762,10 @@
   align-content: start;
 }
 
+.footer-brand-block .brand {
+  color: var(--ink);
+}
+
 .footer-tagline {
   max-width: 44ch;
   color: var(--muted);

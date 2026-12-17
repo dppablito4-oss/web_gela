@@ -3,22 +3,31 @@ import { CartDrawer } from './components/CartDrawer';
 import { CategoryPills } from './components/CategoryPills';
 import { EmptyState } from './components/EmptyState';
 import { ActiveFilterChips, FacetedFiltersSidebar } from './components/FacetedFiltersSidebar';
-import { FaqSection } from './components/FaqSection';
 import { FilterBar } from './components/FilterBar';
 import { FloatingActions } from './components/FloatingActions';
 import { Footer } from './components/Footer';
 import { Header, SCROLLSPY_LINKS } from './components/Header';
 import { Hero } from './components/Hero';
-import { MarqueeStrip } from './components/MarqueeStrip';
 import { MobileStickyCtaBar } from './components/MobileStickyCtaBar';
 import { PageTransitionOverlay, type PageTransitionPhase } from './components/PageTransitionOverlay';
 import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
 import { ProductGridSkeleton } from './components/ProductGridSkeleton';
-import { ServicesSection } from './components/ServicesSection';
+import {
+  FaqSkeleton,
+  ServicesSkeleton,
+  VisitSkeleton,
+} from './components/SectionSkeletons';
 import { StatsStrip } from './components/StatsStrip';
-import { VisitSection } from './components/VisitSection';
+import { DeferredSection } from './components/DeferredSection';
+import {
+  isDeferredSectionId,
+  LazyFaqSection,
+  LazyServicesSection,
+  LazyVisitSection,
+  revealDeferredSections,
+} from './components/deferredBlocks';
 import { CATEGORIES, CATEGORY_MAP } from './data/categories';
 import { useCatalog } from './hooks/useCatalog';
 import { useScrollSpy } from './hooks/useScrollSpy';
@@ -93,13 +102,51 @@ function getProductIdFromHash(): string | null {
   }
 }
 
+function scrollElementIntoView(sectionId: string) {
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  const headerOffset =
+    parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--store-header-height'),
+    ) || 108;
+  const desiredTop = headerOffset + 12;
+  const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - desiredTop);
+  window.scrollTo({ top: targetTop, behavior: 'smooth' });
+
+  let settled = false;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    window.removeEventListener('scrollend', settle);
+    const current = document.getElementById(sectionId);
+    if (!current) return;
+    const delta = current.getBoundingClientRect().top - desiredTop;
+    if (Math.abs(delta) > 20) {
+      window.scrollTo({
+        top: Math.max(0, current.getBoundingClientRect().top + window.scrollY - desiredTop),
+        behavior: 'auto',
+      });
+    }
+    window.dispatchEvent(new Event('scroll'));
+  };
+
+  window.addEventListener('scrollend', settle, { once: true });
+  window.setTimeout(settle, 650);
+}
+
 function scrollToSection(sectionId: string) {
   if (sectionId === 'inicio') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  const el = document.getElementById(sectionId);
-  el?.scrollIntoView({ behavior: 'smooth' });
+  if (isDeferredSectionId(sectionId)) {
+    // Monta los bloques diferidos antes de saltar para no llegar a un destino que luego se mueve.
+    void revealDeferredSections().then(() => {
+      scrollElementIntoView(sectionId);
+    });
+    return;
+  }
+  scrollElementIntoView(sectionId);
   if (sectionId === 'catalogo') {
     document.getElementById('catalog-heading')?.focus({ preventScroll: true });
   }
@@ -132,6 +179,7 @@ export default function App() {
   const transitionTimerOutRef = useRef<number | null>(null);
   const detailTriggerRef = useRef<{ element: HTMLElement; selector?: string } | null>(null);
   const cartTriggerRef = useRef<HTMLElement | null>(null);
+  const adminTriggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     try {
@@ -169,6 +217,10 @@ export default function App() {
     const onHashChange = () => {
       const nextId = getProductIdFromHash();
       const openAdmin = window.location.hash === ADMIN_HASH;
+      if (openAdmin) {
+        const focused = document.activeElement;
+        adminTriggerRef.current = focused instanceof HTMLElement ? focused : null;
+      }
       setActiveProductId(nextId);
       setIsAdminOpen(openAdmin);
       if (openAdmin) {
@@ -177,9 +229,13 @@ export default function App() {
       }
       if (nextId) {
         window.scrollTo({ top: 0 });
+      } else if (isDeferredSectionId(window.location.hash.slice(1))) {
+        scrollToSection(window.location.hash.slice(1));
       }
     };
     window.addEventListener('hashchange', onHashChange);
+    const initialSectionId = window.location.hash.slice(1);
+    if (isDeferredSectionId(initialSectionId)) scrollToSection(initialSectionId);
     return () => {
       window.removeEventListener('hashchange', onHashChange);
       if (transitionTimerInRef.current !== null) window.clearTimeout(transitionTimerInRef.current);
@@ -403,6 +459,11 @@ export default function App() {
   const closeAdmin = useCallback(() => {
     setIsAdminOpen(false);
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    window.requestAnimationFrame(() => {
+      const trigger = adminTriggerRef.current;
+      adminTriggerRef.current = null;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    });
   }, []);
 
   const navigateToSection = useCallback(
@@ -827,18 +888,19 @@ export default function App() {
               </section>
             </div>
 
-            <StatsStrip productCount={catalog.products.length} />
+            <DeferredSection id="servicios" skeleton={<ServicesSkeleton />}>
+              <LazyServicesSection onAddExamToCart={upsertCartItem} onOpenCart={openCart} />
+            </DeferredSection>
 
-            <ServicesSection
-              onAddExamToCart={upsertCartItem}
-              onOpenCart={openCart}
-            />
+            <DeferredSection id="faq" skeleton={<FaqSkeleton />}>
+              <LazyFaqSection />
+            </DeferredSection>
 
-            <FaqSection />
+            <DeferredSection id="visitanos" skeleton={<VisitSkeleton />}>
+              <LazyVisitSection cartCount={cartCount} onOpenCart={openCart} />
+            </DeferredSection>
 
-            <VisitSection cartCount={cartCount} onOpenCart={openCart} />
-
-            <MarqueeStrip />
+            <StatsStrip />
           </>
         )}
       </main>

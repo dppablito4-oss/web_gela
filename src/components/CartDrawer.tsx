@@ -299,8 +299,19 @@ export function CartDrawer({
                 </div>
 
                 <p className="boleta-wa-hint">
-                  Por WhatsApp se envía esta boleta en texto formateado. Si prefieres enviar la
-                  imagen, usa las opciones de abajo.
+                  Por WhatsApp se envía esta boleta en texto formateado.{' '}
+                  {whatsAppOrderUrl && (
+                    <a
+                      className="text-link boleta-direct-wa-link"
+                      href={whatsAppOrderUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Abrir chat directo en WhatsApp
+                    </a>
+                  )}
+                  {whatsAppOrderUrl ? ' ' : ''}
+                  Si prefieres enviar la imagen, usa las opciones de abajo.
                 </p>
 
                 {statusMessage && (

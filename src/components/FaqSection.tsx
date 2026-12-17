@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { STORE_CONFIG } from '../config/store';
+import { Reveal } from './Reveal';
 import { StoreIcon } from './StoreIcon';
 
 interface FaqItem {
@@ -59,14 +60,15 @@ export function FaqSection() {
         </div>
 
         <div className="faq-list">
-          {FAQ_ITEMS.map((item) => {
+          {FAQ_ITEMS.map((item, itemIndex) => {
             const isOpen = openId === item.id;
             const panelId = `faq-panel-${item.id}`;
             const buttonId = `faq-btn-${item.id}`;
 
             return (
-              <div
+              <Reveal
                 key={item.id}
+                index={itemIndex}
                 className={`faq-item${isOpen ? ' is-open' : ''}`}
               >
                 <h3 className="faq-question-heading">
@@ -96,7 +98,7 @@ export function FaqSection() {
                     <p>{item.answer}</p>
                   </div>
                 </div>
-              </div>
+              </Reveal>
             );
           })}
         </div>

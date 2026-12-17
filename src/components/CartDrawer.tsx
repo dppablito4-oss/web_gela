@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { STORE_CONFIG } from '../config/store';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
@@ -30,6 +30,7 @@ interface CartDrawerProps {
   onRemoveArchivedItem: (key: string) => void;
   onRemoveItem: (key: string) => void;
   onClearCart: () => void;
+  onWhatsAppAction?: (url: string, event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 const FOCUSABLE_SELECTOR =
@@ -46,6 +47,7 @@ export function CartDrawer({
   onRemoveArchivedItem,
   onRemoveItem,
   onClearCart,
+  onWhatsAppAction,
 }: CartDrawerProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -306,6 +308,7 @@ export function CartDrawer({
                       href={whatsAppOrderUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(event) => onWhatsAppAction?.(whatsAppOrderUrl, event)}
                     >
                       Abrir chat directo en WhatsApp
                     </a>
@@ -408,6 +411,7 @@ export function CartDrawer({
                   href={whatsAppOrderUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(event) => onWhatsAppAction?.(whatsAppOrderUrl, event)}
                 >
                   <StoreIcon name="whatsapp" size={18} />
                   Enviar boleta por WhatsApp

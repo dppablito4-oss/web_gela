@@ -1,6 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { CartDrawer } from './components/CartDrawer';
 import { CategoryPills } from './components/CategoryPills';
+import { CookieBanner } from './components/CookieBanner';
 import { EmptyState } from './components/EmptyState';
 import { ActiveFilterChips, FacetedFiltersSidebar } from './components/FacetedFiltersSidebar';
 import { FilterBar } from './components/FilterBar';
@@ -20,6 +21,7 @@ import {
   VisitSkeleton,
 } from './components/SectionSkeletons';
 import { StatsStrip } from './components/StatsStrip';
+import { TermsGateModal } from './components/TermsGateModal';
 import { DeferredSection } from './components/DeferredSection';
 import {
   isDeferredSectionId,
@@ -29,6 +31,7 @@ import {
   revealDeferredSections,
 } from './components/deferredBlocks';
 import { CATEGORIES, CATEGORY_MAP } from './data/categories';
+import type { LegalDocId } from './data/legalDocuments';
 import { useCatalog } from './hooks/useCatalog';
 import { useScrollSpy } from './hooks/useScrollSpy';
 import { useTheme } from './hooks/useTheme';
@@ -50,9 +53,23 @@ const FAVORITES_STORAGE_KEY = `copias-gela-favorites-v1${STORAGE_SUFFIX}`;
 const REVIEWS_STORAGE_KEY = `copias-gela-reviews-v1${STORAGE_SUFFIX}`;
 const PRODUCT_HASH_PREFIX = '#producto/';
 const ADMIN_HASH = '#admin';
+const TYC_ACCEPTED_KEY = 'copias-gela-tyc-accepted-v1';
+const LEGAL_HASH_MAP: Record<string, LegalDocId> = {
+  '#terminos': 'terminos',
+  '#privacidad': 'privacidad',
+  '#cookies': 'cookies',
+};
 const AdminCmsModal = lazy(() => import('./components/AdminCmsModal').then(({ AdminCmsModal }) => ({
   default: AdminCmsModal,
 })));
+const LegalModal = lazy(() => import('./components/LegalModal').then(({ LegalModal }) => ({
+  default: LegalModal,
+})));
+
+function getLegalDocFromHash(): LegalDocId | null {
+  if (typeof window === 'undefined') return null;
+  return LEGAL_HASH_MAP[window.location.hash] ?? null;
+}
 
 const INITIAL_FILTERS: FilterState = {
   search: '',
@@ -158,6 +175,8 @@ export default function App() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [activeProductId, setActiveProductId] = useState<string | null>(getProductIdFromHash);
   const [isAdminOpen, setIsAdminOpen] = useState(() => window.location.hash === ADMIN_HASH);
+  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocId | null>(getLegalDocFromHash);
+  const [pendingWhatsAppUrl, setPendingWhatsAppUrl] = useState<string | null>(null);
   const [userReviewsByProduct, setUserReviewsByProduct] =
     useState<Record<string, ProductReview[]>>(readInitialReviews);
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
@@ -217,12 +236,14 @@ export default function App() {
     const onHashChange = () => {
       const nextId = getProductIdFromHash();
       const openAdmin = window.location.hash === ADMIN_HASH;
+      const nextLegal = getLegalDocFromHash();
       if (openAdmin) {
         const focused = document.activeElement;
         adminTriggerRef.current = focused instanceof HTMLElement ? focused : null;
       }
       setActiveProductId(nextId);
       setIsAdminOpen(openAdmin);
+      setActiveLegalDoc(nextLegal);
       if (openAdmin) {
         setIsCartOpen(false);
         setIsMobileFiltersOpen(false);
@@ -465,6 +486,45 @@ export default function App() {
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     });
   }, []);
+
+  const openLegalDoc = useCallback((doc: LegalDocId) => {
+    setActiveLegalDoc(doc);
+  }, []);
+
+  const closeLegalDoc = useCallback(() => {
+    setActiveLegalDoc(null);
+    if (getLegalDocFromHash()) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
+
+  const handleWhatsAppAction = useCallback(
+    (url: string, event: MouseEvent<HTMLAnchorElement>) => {
+      let accepted = false;
+      try {
+        accepted = window.localStorage.getItem(TYC_ACCEPTED_KEY) === '1';
+      } catch {
+        accepted = false;
+      }
+      if (accepted) return;
+      event.preventDefault();
+      setPendingWhatsAppUrl(url);
+    },
+    [],
+  );
+
+  const handleAcceptTerms = useCallback(() => {
+    try {
+      window.localStorage.setItem(TYC_ACCEPTED_KEY, '1');
+    } catch {
+      // Ignora si localStorage está restringido
+    }
+    const targetUrl = pendingWhatsAppUrl;
+    setPendingWhatsAppUrl(null);
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+  }, [pendingWhatsAppUrl]);
 
   const navigateToSection = useCallback(
     (sectionId: string) => {
@@ -897,7 +957,11 @@ export default function App() {
             </DeferredSection>
 
             <DeferredSection id="visitanos" skeleton={<VisitSkeleton />}>
-              <LazyVisitSection cartCount={cartCount} onOpenCart={openCart} />
+              <LazyVisitSection
+                cartCount={cartCount}
+                onOpenCart={openCart}
+                onWhatsAppAction={handleWhatsAppAction}
+              />
             </DeferredSection>
 
             <StatsStrip />
@@ -913,6 +977,8 @@ export default function App() {
         onSelectCategory={handleFilterCategoryFromExternal}
         onFilterFavorites={handleFilterFavorites}
         onOpenCart={openCart}
+        onOpenLegalDoc={openLegalDoc}
+        onWhatsAppAction={handleWhatsAppAction}
       />
 
       <FloatingActions
@@ -920,6 +986,7 @@ export default function App() {
         isCartOpen={isCartOpen}
         hasMobileStickyBar={Boolean(activeProduct) || !isHeroVisible}
         onOpenCart={openCart}
+        onWhatsAppAction={handleWhatsAppAction}
       />
 
       <MobileStickyCtaBar
@@ -927,6 +994,11 @@ export default function App() {
         cartCount={cartCount}
         onExploreCatalog={() => navigateToSection('catalogo')}
         onOpenCart={openCart}
+      />
+
+      <CookieBanner
+        hasMobileStickyBar={Boolean(activeProduct) || !isHeroVisible}
+        onOpenCookiesPolicy={() => openLegalDoc('cookies')}
       />
 
       <CartDrawer
@@ -940,7 +1012,26 @@ export default function App() {
         onRemoveArchivedItem={removeArchivedItem}
         onRemoveItem={removeCartItem}
         onClearCart={clearCart}
+        onWhatsAppAction={handleWhatsAppAction}
       />
+
+      {pendingWhatsAppUrl && (
+        <TermsGateModal
+          onOpenLegalDoc={openLegalDoc}
+          onAccept={handleAcceptTerms}
+          onCancel={() => setPendingWhatsAppUrl(null)}
+        />
+      )}
+
+      {activeLegalDoc && (
+        <Suspense fallback={<p className="sr-only" role="status">Abriendo documento legal…</p>}>
+          <LegalModal
+            activeDoc={activeLegalDoc}
+            onSelectDoc={openLegalDoc}
+            onClose={closeLegalDoc}
+          />
+        </Suspense>
+      )}
 
       {isAdminOpen && (
         <Suspense fallback={<p className="sr-only" role="status">Abriendo administración…</p>}>

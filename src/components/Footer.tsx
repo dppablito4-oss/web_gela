@@ -1,5 +1,7 @@
+import type { MouseEvent } from 'react';
 import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { CATEGORIES } from '../data/categories';
+import type { LegalDocId } from '../data/legalDocuments';
 import { STOREFRONT } from '../data/storefront';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { CategoryId } from '../types/product';
@@ -14,6 +16,8 @@ interface FooterProps {
   onSelectCategory: (category: CategoryId) => void;
   onFilterFavorites: () => void;
   onOpenCart: () => void;
+  onOpenLegalDoc: (doc: LegalDocId) => void;
+  onWhatsAppAction?: (url: string, event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export function Footer({
@@ -24,6 +28,8 @@ export function Footer({
   onSelectCategory,
   onFilterFavorites,
   onOpenCart,
+  onOpenLegalDoc,
+  onWhatsAppAction,
 }: FooterProps) {
   const whatsappUrl = getWhatsAppUrl(
     `Hola ${STORE_CONFIG.name}, quiero consultar sobre sus productos y servicios.`,
@@ -141,7 +147,12 @@ export function Footer({
               </li>
               {whatsappUrl && (
                 <li>
-                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => onWhatsAppAction?.(whatsappUrl, event)}
+                  >
                     Atención por WhatsApp
                   </a>
                 </li>
@@ -159,6 +170,41 @@ export function Footer({
             © {new Date().getFullYear()} {STOREFRONT.name} · {STOREFRONT.city}. Precios y
             fotografías referenciales sujetos a stock en mostrador.
           </p>
+          <ul className="footer-legal-links" aria-label="Información legal">
+            <li>
+              <a
+                href="#terminos"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenLegalDoc('terminos');
+                }}
+              >
+                Términos y Condiciones
+              </a>
+            </li>
+            <li>
+              <a
+                href="#privacidad"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenLegalDoc('privacidad');
+                }}
+              >
+                Política de Privacidad
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cookies"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenLegalDoc('cookies');
+                }}
+              >
+                Política de Cookies
+              </a>
+            </li>
+          </ul>
           <p className="footer-dev-credit">
             Dev{' '}
             <a

@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { STOREFRONT } from '../data/storefront';
 import { Reveal } from './Reveal';
@@ -6,9 +7,10 @@ import { StoreIcon } from './StoreIcon';
 interface VisitSectionProps {
   cartCount: number;
   onOpenCart: () => void;
+  onWhatsAppAction?: (url: string, event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
+export function VisitSection({ cartCount, onOpenCart, onWhatsAppAction }: VisitSectionProps) {
   const generalWhatsAppUrl = getWhatsAppUrl(
     `Hola ${STORE_CONFIG.name}, quiero consultar disponibilidad de productos y servicios en mostrador.`,
   );
@@ -75,6 +77,7 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
                 href={generalWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(event) => onWhatsAppAction?.(generalWhatsAppUrl, event)}
               >
                 <StoreIcon name="whatsapp" size={18} brand />
                 <span>Consultar por WhatsApp</span>

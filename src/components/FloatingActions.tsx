@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { StoreIcon } from './StoreIcon';
 
@@ -6,6 +7,7 @@ interface FloatingActionsProps {
   isCartOpen: boolean;
   hasMobileStickyBar: boolean;
   onOpenCart: () => void;
+  onWhatsAppAction?: (url: string, event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export function FloatingActions({
@@ -13,6 +15,7 @@ export function FloatingActions({
   isCartOpen,
   hasMobileStickyBar,
   onOpenCart,
+  onWhatsAppAction,
 }: FloatingActionsProps) {
   if (isCartOpen) return null;
 
@@ -46,6 +49,7 @@ export function FloatingActions({
           className="floating-whatsapp-btn"
           aria-label="Escribir por WhatsApp a Copias Gela"
           title="Chatear por WhatsApp"
+          onClick={(event) => onWhatsAppAction?.(whatsappUrl, event)}
         >
           <StoreIcon name="whatsapp" size={24} />
         </a>

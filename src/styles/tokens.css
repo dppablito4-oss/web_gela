@@ -2,55 +2,76 @@
   color-scheme: light;
 
   /* Marca Copias Gela */
-  --brand-crimson: #a82032;
-  --brand-crimson-hover: #891827;
-  --brand-crimson-soft: #fae8ea;
-  --brand-petrol: #0f2a2e;
-  --brand-gold: #ffd35b;
-  --brand-wordmark: #a82032;
+  --brand-crimson: #e51a24;
+  --brand-crimson-hover: #c8141d;
+  --brand-crimson-soft: rgb(229 26 36 / 10%);
+  --brand-petrol: #0a0d14;
+  --brand-gold: #ffba00;
+  --brand-gold-dark: #d99b00;
+  --brand-wordmark: #0a0d14;
 
-  /* Superficies papel y tinta */
-  --page: #f7f8f6;
+  /* Superficies modo claro (gemelo arquitectónico slate/obsidian) */
+  --page: #f8fafc;
+  --surface-obsidian: #f1f5f9;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-quiet: #eef1ef;
+  --surface-quiet: #f1f5f9;
+  --header-bg: rgb(255 255 255 / 88%);
+  --search-bar-bg: rgb(248 250 252 / 90%);
 
   /* Texto y bordes (contraste WCAG AA >= 4.5:1 texto, >= 3:1 controles) */
-  --ink: #0f2a2e;
-  --muted: #3e5053;
-  --subtle: #4b5d60;
-  --line: #d6dedc;
-  --control-border: #637578;
-  --swatch-border: rgb(15 42 46 / 32%);
+  --ink: #0a0d14;
+  --muted: #374151;
+  --subtle: #4b5563;
+  --line: #e2e8f0;
+  --control-border: #64748b;
+  --swatch-border: rgb(10 13 20 / 28%);
+  --card-hover-border: #94a3b8;
 
   /* Acento interactivo */
-  --accent-fill: #a82032;
-  --accent-hover: #891827;
-  --accent-active: #6f121e;
+  --accent-fill: #e51a24;
+  --accent-hover: #c8141d;
+  --accent-active: #a61018;
   --accent-ink: #ffffff;
-  --accent-text: #991b2b;
-  --focus: #a82032;
+  --accent-text: #c8141d;
+  --accent-glow: 0 10px 26px rgb(229 26 36 / 22%);
+  --focus: #e51a24;
 
-  /* Hero full-bleed sobre fotografía */
-  --hero-bg: #0b0b0c;
-  --hero-scrim: linear-gradient(
-    180deg,
-    rgb(11 11 12 / 66%) 0%,
-    rgb(11 11 12 / 54%) 48%,
-    rgb(11 11 12 / 86%) 100%
-  );
-  --hero-ink: #ededed;
-  --hero-muted: rgb(244 244 246 / 92%);
-  --hero-pin: #ff758a;
-  --hero-btn-border: rgb(255 255 255 / 38%);
-  --hero-btn-bg: rgb(11 11 12 / 52%);
-  --hero-btn-bg-hover: rgb(20 20 24 / 78%);
-  --hero-btn-bg-active: rgb(11 11 12 / 90%);
+  /* Hero full-bleed cinematográfico (preserva fundido a #000000 en ambos temas) */
+  --hero-bg: #000000;
+  --hero-ink: #ffffff;
+  --hero-secondary: #d1d5db;
+  --hero-muted: #9ca3af;
+  --hero-hairline: #1f2937;
+  --hero-control-bg: rgb(0 0 0 / 55%);
+  --hero-control-border: rgb(255 255 255 / 16%);
+  --hero-control-border-hover: rgb(255 255 255 / 42%);
+  --hero-control-hover-bg: rgb(255 255 255 / 10%);
+  --hero-track-bg: rgb(255 255 255 / 15%);
+  --hero-blend-overlay:
+    linear-gradient(
+      90deg,
+      #000000 0%,
+      rgb(0 0 0 / 92%) 34%,
+      rgb(0 0 0 / 58%) 62%,
+      rgb(0 0 0 / 25%) 100%
+    ),
+    linear-gradient(
+      0deg,
+      #000000 0%,
+      rgb(0 0 0 / 85%) 18%,
+      rgb(0 0 0 / 15%) 55%,
+      rgb(0 0 0 / 65%) 100%
+    ),
+    radial-gradient(circle at 75% 42%, rgb(229 26 36 / 10%) 0%, rgb(0 0 0 / 55%) 70%);
+  --hero-flash-soft: rgb(255 255 255 / 14%);
+  --hero-flash-core: rgb(255 255 255 / 32%);
+  --hero-flash-accent: rgb(229 26 36 / 28%);
   --hero-focus: #ffffff;
 
   /* Estrellas, badges y estados */
-  --star-fill: #9a5b00;
-  --star-empty: #cfd7d5;
+  --star-fill: #b45309;
+  --star-empty: #cbd5e1;
   --status-success-bg: #e5f4ec;
   --status-success-ink: #145335;
   --status-danger-bg: #fdebec;
@@ -59,11 +80,14 @@
   --badge-new-ink: #ffffff;
   --badge-sale-bg: var(--accent-fill);
   --badge-sale-ink: var(--accent-ink);
-  --badge-soldout-bg: #27272a;
-  --badge-soldout-ink: #f4f4f5;
+  --badge-soldout-bg: #1f2937;
+  --badge-soldout-ink: #f9fafb;
   --badge-soldout-border: rgb(255 255 255 / 18%);
-  --badge-alert-bg: #b91c1c;
+  --badge-alert-bg: #e51a24;
   --badge-alert-ink: #ffffff;
+  --badge-overlay-bg: rgb(10 13 20 / 78%);
+  --badge-overlay-ink: #f8fafc;
+  --badge-overlay-border: rgb(255 255 255 / 14%);
 
   /* Acciones contextuales (WhatsApp, swipe carrito, guardado) */
   --whatsapp-bg: #25d366;
@@ -77,41 +101,42 @@
   --danger-fill-hover: #991b1b;
   --danger-ink: #ffffff;
   --card-like-bg: rgb(255 255 255 / 92%);
-  --card-like-ink: #0f2a2e;
-  --card-like-border: rgb(15 42 46 / 24%);
-  --particle-accent: #ffd35b;
+  --card-like-ink: #0a0d14;
+  --card-like-border: rgb(10 13 20 / 24%);
+  --particle-accent: #ffba00;
 
   /* Banda Mostrador de Copias y UNHEVAL */
-  --counter-bg: #102b2f;
-  --counter-surface: #17383d;
-  --counter-ink: #f4f6f5;
-  --counter-muted: #c9d8da;
-  --counter-line: #294c52;
-  --counter-accent: #ffd35b;
-  --counter-accent-ink: #0f2a2e;
-  --counter-icon-bg: rgb(255 211 91 / 14%);
-  --counter-notice-bg: rgb(255 255 255 / 8%);
+  --counter-bg: #0a0d14;
+  --counter-surface: #111827;
+  --counter-ink: #ffffff;
+  --counter-muted: #d1d5db;
+  --counter-line: #1f2937;
+  --counter-accent: #ffba00;
+  --counter-accent-ink: #0a0d14;
+  --counter-icon-bg: rgb(255 186 0 / 14%);
+  --counter-notice-bg: rgb(255 255 255 / 6%);
 
   /* Tipografía y escala */
-  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --container: 1200px;
-  --gutter: clamp(16px, 4vw, 40px);
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --container: 1320px;
+  --gutter: clamp(16px, 4vw, 48px);
 
   /* Escala de radios */
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
   --radius-pill: 999px;
 
   /* Elevación, scrims, shimmer y capas */
-  --shadow-card: 0 12px 28px rgb(15 42 46 / 9%);
-  --shadow-button-hover: 0 8px 18px rgb(15 42 46 / 18%);
-  --shadow-button-pressed: inset 0 2px 6px rgb(15 42 46 / 24%);
-  --shadow-overlay: 0 24px 60px rgb(8 18 20 / 28%);
-  --shadow-sticky-bar: 0 -10px 30px rgb(15 42 46 / 14%);
-  --shadow-thumb: 0 2px 6px rgb(15 42 46 / 28%);
-  --scrim-backdrop: rgb(10 22 25 / 66%);
+  --shadow-card: 0 12px 30px rgb(10 13 20 / 8%);
+  --shadow-button-hover: 0 8px 20px rgb(10 13 20 / 14%);
+  --shadow-button-pressed: inset 0 2px 6px rgb(10 13 20 / 20%);
+  --shadow-overlay: 0 24px 60px rgb(10 13 20 / 24%);
+  --shadow-sticky-bar: 0 -10px 30px rgb(10 13 20 / 12%);
+  --shadow-thumb: 0 2px 6px rgb(10 13 20 / 24%);
+  --scrim-backdrop: rgb(0 0 0 / 68%);
   --shimmer-base: var(--surface-quiet);
   --shimmer-highlight: rgb(255 255 255 / 55%);
   --glow-primary: none;
@@ -121,6 +146,7 @@
   /* Capas de apilamiento */
   --z-sticky-bar: 34;
   --z-floating: 35;
+  --z-search-bar: 38;
   --z-header: 40;
   --z-dropdown: 45;
   --z-facets-backdrop: 48;
@@ -130,68 +156,77 @@
   --z-skip-link: 60;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
 
-  --brand-crimson: #c8233a;
-  --brand-crimson-hover: #df2f48;
-  --brand-crimson-soft: rgb(200 35 58 / 16%);
-  --brand-wordmark: #ededed;
+  --brand-crimson: #e51a24;
+  --brand-crimson-hover: #c8141d;
+  --brand-crimson-soft: rgb(229 26 36 / 16%);
+  --brand-wordmark: #ffffff;
 
-  --page: #0b0b0c;
-  --surface: #121215;
-  --surface-raised: #16161a;
-  --surface-quiet: #1a1a1f;
+  /* Paleta modo oscuro fiel al artefacto HTML (void / obsidian / carbon / hairline) */
+  --page: #000000;
+  --surface-obsidian: #0a0d14;
+  --surface: #111827;
+  --surface-raised: #161f30;
+  --surface-quiet: #0a0d14;
+  --header-bg: rgb(0 0 0 / 85%);
+  --search-bar-bg: rgb(10 13 20 / 88%);
 
-  --ink: #ededed;
-  --muted: #b4b4be;
-  --subtle: #9a9aa6;
-  --line: rgb(255 255 255 / 10%);
-  --control-border: rgb(255 255 255 / 36%);
+  --ink: #ffffff;
+  --muted: #d1d5db;
+  --subtle: #9ca3af;
+  --line: #1f2937;
+  --control-border: rgb(255 255 255 / 26%);
   --swatch-border: rgb(255 255 255 / 30%);
+  --card-hover-border: rgb(255 255 255 / 25%);
 
-  --accent-fill: #c8233a;
-  --accent-hover: #df2f48;
-  --accent-active: #a3182b;
+  --accent-fill: #e51a24;
+  --accent-hover: #c8141d;
+  --accent-active: #a61018;
   --accent-ink: #ffffff;
-  --accent-text: #ff758a;
-  --focus: #ff758a;
+  --accent-text: #ff6b72;
+  --accent-glow: 0 10px 28px rgb(229 26 36 / 26%);
+  --focus: #e51a24;
 
-  --star-fill: #ff758a;
+  --star-fill: #ffba00;
   --star-empty: rgb(255 255 255 / 20%);
-  --status-success-bg: rgb(22 101 52 / 24%);
-  --status-success-ink: #d1fae5;
-  --status-danger-bg: rgb(200 35 58 / 18%);
-  --status-danger-ink: #ffa3b1;
-  --badge-new-bg: #177245;
-  --badge-new-ink: #f4fdf7;
-  --badge-alert-bg: #c8233a;
+  --status-success-bg: rgb(16 185 129 / 16%);
+  --status-success-ink: #34d399;
+  --status-danger-bg: rgb(229 26 36 / 18%);
+  --status-danger-ink: #fca5a5;
+  --badge-new-bg: #15803d;
+  --badge-new-ink: #f0fdf4;
+  --badge-alert-bg: #e51a24;
   --badge-alert-ink: #ffffff;
+  --badge-overlay-bg: rgb(0 0 0 / 76%);
+  --badge-overlay-ink: #d1d5db;
+  --badge-overlay-border: rgb(255 255 255 / 12%);
 
   --whatsapp-border: rgb(255 255 255 / 24%);
-  --card-like-bg: rgb(18 18 21 / 88%);
-  --card-like-ink: #ededed;
-  --card-like-border: rgb(255 255 255 / 28%);
+  --card-like-bg: rgb(10 13 20 / 84%);
+  --card-like-ink: #ffffff;
+  --card-like-border: rgb(255 255 255 / 22%);
 
-  --counter-bg: #0f0f12;
-  --counter-surface: #141418;
-  --counter-ink: #ededed;
-  --counter-muted: #b4b4be;
-  --counter-line: rgb(255 255 255 / 10%);
-  --counter-accent: #ff758a;
-  --counter-accent-ink: #0b0b0c;
-  --counter-icon-bg: var(--brand-crimson-soft);
-  --counter-notice-bg: rgb(255 255 255 / 6%);
+  --counter-bg: #0a0d14;
+  --counter-surface: #111827;
+  --counter-ink: #ffffff;
+  --counter-muted: #d1d5db;
+  --counter-line: #1f2937;
+  --counter-accent: #ffba00;
+  --counter-accent-ink: #0a0d14;
+  --counter-icon-bg: rgb(255 186 0 / 14%);
+  --counter-notice-bg: rgb(255 255 255 / 5%);
 
-  --shadow-card: 0 12px 30px rgb(0 0 0 / 50%);
-  --shadow-button-hover: 0 0 24px rgb(200 35 58 / 34%), 0 10px 24px rgb(0 0 0 / 58%);
+  --shadow-card: 0 18px 40px rgb(0 0 0 / 55%);
+  --shadow-button-hover: 0 0 24px rgb(229 26 36 / 28%), 0 10px 24px rgb(0 0 0 / 58%);
   --shadow-button-pressed: inset 0 2px 6px rgb(0 0 0 / 45%);
-  --shadow-overlay: 0 24px 64px rgb(0 0 0 / 72%);
-  --shadow-sticky-bar: 0 -10px 30px rgb(0 0 0 / 45%);
+  --shadow-overlay: 0 24px 64px rgb(0 0 0 / 76%);
+  --shadow-sticky-bar: 0 -10px 30px rgb(0 0 0 / 55%);
   --shadow-thumb: 0 2px 6px rgb(0 0 0 / 45%);
-  --scrim-backdrop: rgb(10 22 25 / 72%);
+  --scrim-backdrop: rgb(0 0 0 / 75%);
   --shimmer-highlight: rgb(255 255 255 / 8%);
-  --glow-primary: 0 0 28px rgb(200 35 58 / 28%), 0 10px 26px rgb(0 0 0 / 55%);
-  --glow-surface: 0 0 48px rgb(200 35 58 / 10%);
-  --glow-pdp-thumb: 0 0 16px rgb(200 35 58 / 32%);
+  --glow-primary: 0 10px 26px rgb(229 26 36 / 24%);
+  --glow-surface: 0 0 48px rgb(229 26 36 / 10%);
+  --glow-pdp-thumb: 0 0 16px rgb(229 26 36 / 32%);
 }

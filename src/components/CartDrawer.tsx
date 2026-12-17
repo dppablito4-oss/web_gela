@@ -224,23 +224,38 @@ export function CartDrawer({
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
       >
-        {/* 1. Header fijo */}
+        {/* 1. Header fijo simplificado */}
         <div className="drawer-header">
           <div>
             <h2 id="cart-drawer-title" className="drawer-title">
-              Tu pedido ({itemCount})
+              Tu carrito
             </h2>
-            <p className="drawer-subtitle">Recojo en tienda · {STORE_CONFIG.pickupAddress}</p>
+            <p className="drawer-subtitle">
+              {itemCount} {itemCount === 1 ? 'artículo' : 'artículos'}
+            </p>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="dialog-close drawer-close"
-            onClick={onClose}
-            aria-label="Cerrar panel de pedido"
-          >
-            <StoreIcon name="close" size={18} />
-          </button>
+          <div className="drawer-header-actions">
+            {items.length > 0 && (
+              <button type="button" className="btn-link-danger" onClick={handleClearAll}>
+                Vaciar
+              </button>
+            )}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="dialog-close drawer-close"
+              onClick={onClose}
+              aria-label="Cerrar panel de pedido"
+            >
+              <StoreIcon name="close" size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Franja sutil de recojo en tienda */}
+        <div className="drawer-pickup-bar">
+          <StoreIcon name="pin" size={14} brand />
+          <span>Recojo en tienda · {STORE_CONFIG.pickupAddress}</span>
         </div>
 
         {/* 2. Contenido scrollable */}
@@ -256,15 +271,6 @@ export function CartDrawer({
             />
           ) : (
             <>
-              <div className="cart-list-toolbar">
-                <span className="cart-swipe-hint">
-                  Desliza a la izquierda para archivar o quitar
-                </span>
-                <button type="button" className="btn-link-danger" onClick={handleClearAll}>
-                  Vaciar
-                </button>
-              </div>
-
               <ul className="cart-items-list">
                 {items.map((item) => (
                   <SwipeableCartItem
@@ -428,12 +434,22 @@ export function CartDrawer({
           )}
         </div>
 
-        {/* 3. Footer sticky con subtotal y acción principal */}
+        {/* 3. Footer sticky con totales y acción principal */}
         {items.length > 0 && (
           <div className="drawer-footer">
-            <div className="drawer-subtotal-row">
-              <span>Subtotal estimado</span>
-              <strong>{formatPrice(total)}</strong>
+            <div className="drawer-totals-group">
+              <div className="drawer-subtotal-row">
+                <span>Subtotal estimado</span>
+                <span>{formatPrice(total)}</span>
+              </div>
+              <div className="drawer-subtotal-row">
+                <span>Recojo en tienda</span>
+                <span>Gratis</span>
+              </div>
+              <div className="drawer-subtotal-row drawer-total-final">
+                <span>Total</span>
+                <strong>{formatPrice(total)}</strong>
+              </div>
             </div>
             {whatsAppOrderUrl ? (
               <a

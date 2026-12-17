@@ -137,37 +137,49 @@ export function SwipeableCartItem({
 
         <div className="cart-item-content">
           <div className="cart-item-head">
-            <div className="cart-item-title">{item.name}</div>
-            <button
-              type="button"
-              className="swipe-reveal-toggle"
-              aria-expanded={isRevealed}
-              aria-label={
-                isRevealed
-                  ? `Ocultar acciones de ${item.name}`
-                  : `Mostrar opciones Archivar o Eliminar para ${item.name}`
-              }
-              title="Archivar o eliminar"
-              onClick={() =>
-                setOffsetX((prev) => (prev <= -SNAP_THRESHOLD ? 0 : -ACTION_RAIL_WIDTH))
-              }
-            >
-              <StoreIcon name="moreHorizontal" size={16} />
-            </button>
-          </div>
-
-          {variantSummary && (
-            <div className="cart-item-variant">
-              {item.selectedColor && (
-                <span
-                  className="inline-swatch"
-                  style={{ backgroundColor: item.selectedColor.hex }}
-                  aria-hidden="true"
-                />
+            <div className="cart-item-title-block">
+              <div className="cart-item-title">{item.name}</div>
+              {variantSummary && (
+                <div className="cart-item-variant">
+                  {item.selectedColor && (
+                    <span
+                      className="inline-swatch"
+                      style={{ backgroundColor: item.selectedColor.hex }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{variantSummary}</span>
+                </div>
               )}
-              <span>{variantSummary}</span>
             </div>
-          )}
+            <div className="cart-item-head-actions">
+              <button
+                type="button"
+                className="swipe-reveal-toggle"
+                aria-expanded={isRevealed}
+                aria-label={
+                  isRevealed
+                    ? `Ocultar acciones de ${item.name}`
+                    : `Archivar ${item.name}`
+                }
+                title="Archivar"
+                onClick={() =>
+                  setOffsetX((prev) => (prev <= -SNAP_THRESHOLD ? 0 : -ACTION_RAIL_WIDTH))
+                }
+              >
+                <StoreIcon name="moreHorizontal" size={16} />
+              </button>
+              <button
+                type="button"
+                className="cart-item-remove-btn"
+                onClick={() => onRemoveItem(item.key)}
+                aria-label={`Eliminar ${item.name}`}
+                title="Quitar del carrito"
+              >
+                <StoreIcon name="close" size={15} />
+              </button>
+            </div>
+          </div>
 
           {isOutOfStock && (
             <p className="cart-item-soldout-note" role="note">
@@ -206,8 +218,8 @@ export function SwipeableCartItem({
             </div>
 
             <div className="cart-item-price">
-              <small>{formatPrice(item.unitPrice)} c/u</small>
               <strong>{formatPrice(item.unitPrice * item.quantity)}</strong>
+              {item.quantity > 1 && <small>{formatPrice(item.unitPrice)} c/u</small>}
             </div>
           </div>
         </div>

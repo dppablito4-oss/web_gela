@@ -9,9 +9,14 @@ const LOGOS = { color: colorLogo, dark: darkLogo, light: lightLogo };
 interface StoreBrandProps {
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   tone?: keyof typeof LOGOS;
+  showSubtitle?: boolean;
 }
 
-export function StoreBrand({ onClick, tone = 'color' }: StoreBrandProps) {
+export function StoreBrand({
+  onClick,
+  tone = 'color',
+  showSubtitle = false,
+}: StoreBrandProps) {
   return (
     <a className="brand" href="#inicio" onClick={onClick}>
       <img
@@ -21,7 +26,12 @@ export function StoreBrand({ onClick, tone = 'color' }: StoreBrandProps) {
         width={308}
         height={270}
       />
-      <span>{STOREFRONT.name}</span>
+      <span className="brand-text">
+        <span className="brand-name">{STOREFRONT.name}</span>
+        {showSubtitle && (
+          <span className="brand-subtitle">Librería y Fotocopiadora</span>
+        )}
+      </span>
     </a>
   );
 }

@@ -23,7 +23,7 @@ export function ProductGrid({
           <ProductCard
             product={product}
             isLiked={favoriteIds.includes(product.id)}
-            mediaRatio="tall"
+            mediaRatio="landscape"
             onToggleLike={onToggleLike}
             onSelectProduct={onSelectProduct}
             onAddToCart={onAddToCart}

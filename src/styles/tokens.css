@@ -37,7 +37,7 @@
   --accent-glow: 0 10px 26px rgb(229 26 36 / 22%);
   --focus: #e51a24;
 
-  /* Hero full-bleed cinematográfico (preserva fundido a #000000 en ambos temas) */
+  /* Hero full-bleed cinematográfico oscuro */
   --hero-bg: #000000;
   --hero-ink: #ffffff;
   --hero-secondary: #d1d5db;
@@ -68,6 +68,38 @@
   --hero-flash-core: rgb(255 255 255 / 32%);
   --hero-flash-accent: rgb(229 26 36 / 28%);
   --hero-focus: #ffffff;
+
+  /* Hero full-bleed editorial claro */
+  --hero-bg: #f8fafc;
+  --hero-ink: #0a0d14;
+  --hero-secondary: #374151;
+  --hero-muted: #4b5563;
+  --hero-hairline: #e2e8f0;
+  --hero-control-bg: rgb(255 255 255 / 88%);
+  --hero-control-border: rgb(10 13 20 / 20%);
+  --hero-control-border-hover: rgb(10 13 20 / 45%);
+  --hero-control-hover-bg: rgb(10 13 20 / 6%);
+  --hero-track-bg: rgb(10 13 20 / 14%);
+  --hero-blend-overlay:
+    linear-gradient(
+      90deg,
+      #f8fafc 0%,
+      rgb(248 250 252 / 95%) 38%,
+      rgb(248 250 252 / 72%) 64%,
+      rgb(248 250 252 / 24%) 100%
+    ),
+    linear-gradient(
+      0deg,
+      #f8fafc 0%,
+      rgb(248 250 252 / 86%) 16%,
+      rgb(248 250 252 / 14%) 55%,
+      rgb(248 250 252 / 64%) 100%
+    ),
+    radial-gradient(circle at 75% 42%, rgb(229 26 36 / 6%) 0%, rgb(248 250 252 / 40%) 72%);
+  --hero-flash-soft: rgb(229 26 36 / 10%);
+  --hero-flash-core: rgb(255 255 255 / 55%);
+  --hero-flash-accent: rgb(229 26 36 / 20%);
+  --hero-focus: #e51a24;
 
   /* Estrellas, badges y estados */
   --star-fill: #b45309;
@@ -188,6 +220,38 @@
   --accent-text: #ff6b72;
   --accent-glow: 0 10px 28px rgb(229 26 36 / 26%);
   --focus: #e51a24;
+
+  /* Hero full-bleed cinematográfico oscuro */
+  --hero-bg: #000000;
+  --hero-ink: #ffffff;
+  --hero-secondary: #d1d5db;
+  --hero-muted: #9ca3af;
+  --hero-hairline: #1f2937;
+  --hero-control-bg: rgb(0 0 0 / 55%);
+  --hero-control-border: rgb(255 255 255 / 16%);
+  --hero-control-border-hover: rgb(255 255 255 / 42%);
+  --hero-control-hover-bg: rgb(255 255 255 / 10%);
+  --hero-track-bg: rgb(255 255 255 / 15%);
+  --hero-blend-overlay:
+    linear-gradient(
+      90deg,
+      #000000 0%,
+      rgb(0 0 0 / 92%) 34%,
+      rgb(0 0 0 / 58%) 62%,
+      rgb(0 0 0 / 25%) 100%
+    ),
+    linear-gradient(
+      0deg,
+      #000000 0%,
+      rgb(0 0 0 / 85%) 18%,
+      rgb(0 0 0 / 15%) 55%,
+      rgb(0 0 0 / 65%) 100%
+    ),
+    radial-gradient(circle at 75% 42%, rgb(229 26 36 / 10%) 0%, rgb(0 0 0 / 55%) 70%);
+  --hero-flash-soft: rgb(255 255 255 / 14%);
+  --hero-flash-core: rgb(255 255 255 / 32%);
+  --hero-flash-accent: rgb(229 26 36 / 28%);
+  --hero-focus: #ffffff;
 
   --star-fill: #ffba00;
   --star-empty: rgb(255 255 255 / 20%);

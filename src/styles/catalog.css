@@ -532,14 +532,15 @@
 .facets-sidebar {
   position: fixed;
   top: 0;
-  right: 0;
+  left: 0;
+  right: auto;
   bottom: 0;
   z-index: var(--z-facets-drawer);
   display: flex;
   flex-direction: column;
   width: min(370px, 90vw);
   background: var(--surface-obsidian);
-  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
   box-shadow: var(--shadow-overlay);
   overscroll-behavior: contain;
 }
@@ -1438,7 +1439,16 @@
     transform: scale(1.04);
   }
 
+  @keyframes drawer-slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
   .facets-sidebar {
-    animation: drawer-slide-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: drawer-slide-in-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }

@@ -18,6 +18,13 @@
   padding-block: 10px;
 }
 
+.header-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -92,42 +99,52 @@
   font-weight: 600;
 }
 
-/* Barra buscadora debajo del Hero que pasa a sticky debajo del Header al hacer scroll */
+/* Cápsula buscadora debajo del Hero que flota fija bajo el Header al bajar */
 .sticky-search-shell {
   position: sticky;
-  top: var(--store-header-height, 74px);
+  top: calc(var(--store-header-height, 74px) + 10px);
   z-index: var(--z-search-bar);
-  background: var(--search-bar-bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--line);
-  padding-block: 12px;
-  transition: box-shadow 220ms ease-out, border-color 220ms ease-out;
-}
-
-.sticky-search-shell.is-stuck {
-  box-shadow: var(--shadow-card);
+  background: transparent;
+  border-bottom: 0;
+  padding: 10px 0;
+  pointer-events: none;
 }
 
 .sticky-search-inner {
   display: flex;
   justify-content: center;
+  pointer-events: none;
 }
 
 .search-autocomplete {
   position: relative;
-  width: min(760px, 100%);
+  width: min(520px, calc(100% - 24px));
   min-width: 0;
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .search-autocomplete {
+    width: min(520px, 100%);
+  }
 }
 
 .header-search {
   display: flex;
   align-items: center;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--search-bar-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 220ms ease-out, border-color 220ms ease-out;
+}
+
+.sticky-search-shell.is-stuck .header-search {
+  box-shadow: var(--shadow-overlay);
+  border-color: var(--card-hover-border);
 }
 
 .header-search:focus-within {
@@ -464,12 +481,13 @@
 .store-hero {
   position: relative;
   width: 100%;
-  min-height: clamp(600px, 82dvh, 840px);
+  min-height: clamp(500px, 72dvh, 720px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   margin: 0;
   border: 0;
+  border-bottom: 1px solid var(--hero-hairline);
   overflow: hidden;
   background: var(--hero-bg);
   color: var(--hero-ink);
@@ -551,15 +569,6 @@
   }
 }
 
-@keyframes heroProgressFill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .hero-image-enter {
   animation: heroSlidePullEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -615,8 +624,7 @@
   animation: heroCopyPullIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hero-pdp-free :focus-visible,
-.hero-bottom-bar :focus-visible {
+.hero-pdp-free :focus-visible {
   outline: 2px solid var(--hero-focus);
   outline-offset: 2px;
 }
@@ -852,7 +860,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: var(--brand-gold);
+  color: var(--star-fill);
 }
 
 .hero-proof-text {
@@ -862,126 +870,6 @@
 
 .hero-proof-text strong {
   color: var(--hero-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Barra inferior de controles del Hero */
-.hero-bottom-bar {
-  position: relative;
-  z-index: 3;
-  border-bottom: 1px solid var(--hero-hairline);
-  padding-bottom: 26px;
-}
-
-.hero-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.hero-slide-counter {
-  color: var(--hero-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-nav-arrows {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hero-arrow-btn {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--hero-control-border);
-  border-radius: var(--radius-md);
-  background: var(--hero-control-bg);
-  color: var(--hero-ink);
-}
-
-.hero-arrow-btn:hover {
-  border-color: var(--hero-control-border-hover);
-  background: var(--hero-control-hover-bg);
-}
-
-.hero-featured-strip {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 960px) {
-  .hero-featured-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .hero-featured-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.hero-strip-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 8px 0 4px;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  min-width: 0;
-}
-
-.hero-strip-track {
-  display: block;
-  width: 100%;
-  height: 2px;
-  margin-bottom: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--hero-track-bg);
-  overflow: hidden;
-}
-
-.hero-strip-progress {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--accent-fill);
-  transform-origin: left center;
-  animation: heroProgressFill 6000ms linear forwards;
-}
-
-.store-hero.is-paused .hero-strip-progress {
-  animation-play-state: paused;
-}
-
-.hero-strip-title {
-  width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--hero-muted);
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.hero-strip-tab.is-active .hero-strip-title,
-.hero-strip-tab:hover .hero-strip-title {
-  color: var(--hero-ink);
-}
-
-.hero-strip-price {
-  margin-top: 2px;
-  color: var(--hero-muted);
-  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1867,18 +1755,11 @@
   .fat-footer {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
-
-  .hero-bottom-bar {
-    padding-bottom: 24px;
-  }
-
-  .hero-controls-row {
-    padding-right: 72px;
-  }
 }
 
 @media (max-width: 520px) {
-  .header-layout {
+  .header-layout,
+  .header-start {
     gap: 8px;
   }
 
@@ -1909,7 +1790,7 @@
   }
 
   .store-hero {
-    min-height: clamp(540px, 78svh, 680px);
+    min-height: clamp(460px, 70svh, 600px);
   }
 
   .hero-actions-row {

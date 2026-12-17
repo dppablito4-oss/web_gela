@@ -381,65 +381,6 @@ export function Hero({
           </div>
         </div>
       </div>
-
-      {/* Bottom Clean Carousel Controls & 5-Product Indicator Tabs */}
-      {heroProducts.length > 0 && (
-        <div className="hero-bottom-bar">
-          <div className="container">
-            <div className="hero-controls-row">
-              <span className="hero-slide-counter">
-                0{safeIndex + 1} / 0{heroProducts.length}
-              </span>
-
-              <div className="hero-nav-arrows">
-                <button
-                  type="button"
-                  className="hero-arrow-btn"
-                  onClick={() => goToSlide(safeIndex - 1)}
-                  aria-label="Producto destacado anterior"
-                >
-                  <StoreIcon name="chevronLeft" size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="hero-arrow-btn"
-                  onClick={() => goToSlide(safeIndex + 1)}
-                  aria-label="Siguiente producto destacado"
-                >
-                  <StoreIcon name="chevronRight" size={17} />
-                </button>
-              </div>
-            </div>
-
-            <div className="hero-featured-strip" role="tablist" aria-label="Productos destacados">
-              {heroProducts.map((product, idx) => {
-                const isActive = idx === safeIndex;
-                return (
-                  <button
-                    key={product.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`hero-strip-tab${isActive ? ' is-active' : ''}`}
-                    onClick={() => goToSlide(idx)}
-                  >
-                    <span className="hero-strip-track" aria-hidden="true">
-                      {isActive && (
-                        <span
-                          key={`prog-${safeIndex}-${transitionTick}`}
-                          className="hero-strip-progress"
-                        />
-                      )}
-                    </span>
-                    <span className="hero-strip-title">{product.name}</span>
-                    <span className="hero-strip-price">Desde {formatPrice(product.price)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

@@ -76,7 +76,30 @@ export function Header({
   return (
     <header className="store-header" ref={headerRef}>
       <div className="container header-layout">
-        <StoreBrand showSubtitle onClick={(e) => handleNavClick(e, 'inicio')} />
+        <div className="header-start">
+          <button
+            type="button"
+            className={`header-menu-trigger${isFiltersOpen ? ' is-open' : ''}`}
+            aria-label={
+              isFiltersOpen
+                ? 'Cerrar menú de filtros y navegación'
+                : `Abrir menú de filtros${activeFiltersCount > 0 ? ` (${activeFiltersCount} activos)` : ''}`
+            }
+            aria-expanded={isFiltersOpen}
+            aria-controls={filtersDrawerId}
+            title="Filtros y menú"
+            onClick={onToggleFilters}
+          >
+            <StoreIcon name={isFiltersOpen ? 'close' : 'menu'} size={20} />
+            {activeFiltersCount > 0 && (
+              <span className="header-menu-badge" aria-hidden="true">
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
+
+          <StoreBrand showSubtitle onClick={(e) => handleNavClick(e, 'inicio')} />
+        </div>
 
         <nav className="header-nav" aria-label="Navegación principal">
           {sectionLinks.map((item) => {
@@ -119,27 +142,6 @@ export function Header({
             <span className="header-cart-badge" aria-hidden="true">
               {cartCount}
             </span>
-          </button>
-
-          <button
-            type="button"
-            className={`header-menu-trigger${isFiltersOpen ? ' is-open' : ''}`}
-            aria-label={
-              isFiltersOpen
-                ? 'Cerrar menú de filtros y navegación'
-                : `Abrir menú de filtros${activeFiltersCount > 0 ? ` (${activeFiltersCount} activos)` : ''}`
-            }
-            aria-expanded={isFiltersOpen}
-            aria-controls={filtersDrawerId}
-            title="Filtros y menú"
-            onClick={onToggleFilters}
-          >
-            <StoreIcon name={isFiltersOpen ? 'close' : 'menu'} size={20} />
-            {activeFiltersCount > 0 && (
-              <span className="header-menu-badge" aria-hidden="true">
-                {activeFiltersCount}
-              </span>
-            )}
           </button>
         </div>
       </div>

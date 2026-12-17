@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS, STORE_CONFIG } from '../config/store';
+import { STORE_CONFIG } from '../config/store';
 import { STOREFRONT } from '../data/storefront';
 import { StoreIcon } from './StoreIcon';
 
@@ -17,7 +17,7 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
     <section id="visitanos" className="visit-section" aria-labelledby="visit-heading">
       <div className="container visit-grid">
         <div className="visit-steps-panel">
-          <h2 id="visit-heading">Cómo recoger y pagar tu pedido</h2>
+          <h2 id="visit-heading">Recoge tu pedido en tienda</h2>
           <p className="visit-address">
             <StoreIcon name="pin" size={18} />
             <span>
@@ -30,23 +30,22 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
               <div>
                 <strong>Arma tu lista</strong>
                 <p>
-                  Agrega útiles escolares, artículos de oficina o compilados de exámenes UNHEVAL
-                  desde el catálogo.
+                  Elige útiles escolares, papelería o compilados de exámenes UNHEVAL desde el
+                  catálogo.
                 </p>
               </div>
             </li>
             <li>
               <div>
-                <strong>Genera tu ticket visual</strong>
+                <strong>Genera tu ticket</strong>
                 <p>
-                  Revisa tu resumen en el pedido, escribe tu nombre y envíalo por WhatsApp para
-                  confirmar stock en mostrador.
+                  Revisa el resumen en tu pedido y envíalo por WhatsApp para confirmar stock.
                 </p>
               </div>
             </li>
             <li>
               <div>
-                <strong>Recoge en tienda</strong>
+                <strong>Recoge en mostrador</strong>
                 <p>
                   Pasa directamente frente a la UNHEVAL. {STORE_CONFIG.pickupNote}
                 </p>
@@ -57,19 +56,13 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
 
         <div className="visit-payments-panel">
           <div className="visit-payments-head">
-            <StoreIcon name="creditCard" size={20} />
-            <h3>Medios de pago aceptados</h3>
+            <StoreIcon name="whatsapp" size={20} />
+            <h3>Atención directa en mostrador</h3>
           </div>
-          <p className="visit-payments-note">{STORE_CONFIG.paymentRestrictionNote}</p>
-
-          <ul className="payment-methods-list">
-            {PAYMENT_METHODS.map((method) => (
-              <li key={method.id} className="payment-method-card">
-                <strong>{method.label}</strong>
-                <span>{method.hint}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="visit-payments-note">
+            ¿Buscas un texto, lista escolar completa o compilado específico? Consúltanos por
+            WhatsApp o prepara tu ticket desde el pedido.
+          </p>
 
           <div className="visit-actions">
             <button type="button" className="button button-primary" onClick={onOpenCart}>

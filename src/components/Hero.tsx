@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { STORE_CONFIG } from '../config/store';
 import { STOREFRONT } from '../data/storefront';
 import type { ThemeMode } from '../hooks/useTheme';
 import Magnet from './reactbits/Magnet';
@@ -23,25 +22,38 @@ export function Hero({ theme }: HeroProps) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const gridLineColor = theme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#d2dcda';
-  const gridHoverColor = theme === 'dark' ? '#d92b43' : '#a82032';
-  const gridHoverFill =
-    theme === 'dark' ? 'rgba(217, 43, 67, 0.14)' : 'rgba(168, 32, 50, 0.07)';
+  const gridLineColor =
+    theme === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.1)';
+  const gridHoverColor = '#d92b43';
+  const gridHoverFill = 'rgba(217, 43, 67, 0.14)';
 
   return (
     <section className="store-hero" aria-labelledby="hero-heading">
+      <div className="hero-media" aria-hidden="true">
+        <img
+          className="hero-image"
+          src={`${import.meta.env.BASE_URL}images/portada-papeleria.webp`}
+          alt="Cuaderno espiral naranja, hojas cuadriculadas, lápices de colores, regla de madera y clips sobre escritorio oscuro en Copias Gela"
+          width={1200}
+          height={800}
+          fetchPriority="high"
+        />
+      </div>
+
+      <div className="hero-scrim" aria-hidden="true" />
+
       <div className="hero-bg-layer" aria-hidden="true">
         <ShapeGrid
           shape="square"
-          cellSize={44}
+          cellSize={48}
           lineWidth={1}
           direction="diagonal"
-          speed={0.22}
+          speed={0.2}
           lineColor={gridLineColor}
           hoverColor={gridHoverColor}
           hoverFillColor={gridHoverFill}
-          fillOpacity={0.35}
-          opacity={theme === 'dark' ? 0.5 : 0.65}
+          fillOpacity={0.3}
+          opacity={0.24}
           fade={0.35}
           backgroundColor="transparent"
           paused={prefersReducedMotion}
@@ -50,10 +62,8 @@ export function Hero({ theme }: HeroProps) {
 
       <div className="hero-content">
         <p className="hero-location">
-          <StoreIcon name="pin" size={17} />
-          <span>
-            {STORE_CONFIG.pickupAddress} · {STOREFRONT.city}
-          </span>
+          <StoreIcon name="pin" size={16} />
+          <span>Frente a la UNHEVAL · {STOREFRONT.city}</span>
         </p>
 
         <SplitText
@@ -66,12 +76,11 @@ export function Hero({ theme }: HeroProps) {
           trigger="load"
           delay={22}
           duration={0.62}
-          textAlign="left"
+          textAlign="center"
         />
 
         <p className="hero-description">
-          Arma tu pedido de librería o bancos de admisión y recógelo en mostrador. Pagas con Yape,
-          Plin o efectivo.
+          Librería escolar, artículos de oficina y bancos de admisión en tienda.
         </p>
 
         <div className="hero-actions">
@@ -86,27 +95,10 @@ export function Hero({ theme }: HeroProps) {
               Explorar catálogo
             </a>
           </Magnet>
-          <a className="button button-outline" href="#servicios">
+          <a className="button button-hero-ghost" href="#servicios">
             Pedir exámenes UNHEVAL
           </a>
         </div>
-
-        <ul className="hero-facts" aria-label="Condiciones del servicio">
-          <li>Recojo en mostrador</li>
-          <li>Yape, Plin y efectivo</li>
-          <li>Exámenes UNHEVAL 2020–2026</li>
-        </ul>
-      </div>
-
-      <div className="hero-media">
-        <img
-          className="hero-image"
-          src={`${import.meta.env.BASE_URL}images/portada-papeleria.webp`}
-          alt="Cuaderno espiral naranja, hojas cuadriculadas, lápices de colores, regla de madera y clips sobre escritorio oscuro en Copias Gela"
-          width={1200}
-          height={800}
-          fetchPriority="high"
-        />
       </div>
     </section>
   );

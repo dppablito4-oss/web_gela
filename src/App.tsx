@@ -330,9 +330,9 @@ export default function App() {
           />
         ) : (
           <>
-            <div className="container">
-              <Hero theme={theme} />
+            <Hero theme={theme} />
 
+            <div className="container">
               <section
                 id="catalogo"
                 className="catalog-section"

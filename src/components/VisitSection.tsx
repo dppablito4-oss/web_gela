@@ -1,5 +1,6 @@
 import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { STOREFRONT } from '../data/storefront';
+import { Reveal } from './Reveal';
 import { StoreIcon } from './StoreIcon';
 
 interface VisitSectionProps {
@@ -15,7 +16,7 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
   return (
     <section id="visitanos" className="visit-section" aria-labelledby="visit-heading">
       <div className="container visit-grid">
-        <div className="visit-steps-panel">
+        <Reveal className="visit-steps-panel">
           <h2 id="visit-heading">Recoge tu pedido en tienda</h2>
           <p className="visit-address">
             <StoreIcon name="pin" size={18} />
@@ -53,9 +54,9 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
               </div>
             </li>
           </ol>
-        </div>
+        </Reveal>
 
-        <div className="visit-payments-panel">
+        <Reveal className="visit-payments-panel" index={1}>
           <div className="visit-payments-head">
             <StoreIcon name="pin" size={20} />
             <h3>Atención directa en mostrador</h3>
@@ -80,7 +81,7 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
               </a>
             )}
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

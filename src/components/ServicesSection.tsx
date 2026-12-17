@@ -10,6 +10,7 @@ import {
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import Magnet from './reactbits/Magnet';
+import { Reveal } from './Reveal';
 import { StoreIcon } from './StoreIcon';
 
 interface ServicesSectionProps {
@@ -60,8 +61,8 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
           </p>
 
           <ul className="counter-services">
-            {COPY_SERVICES.map((service) => (
-              <li key={service.id} className="counter-service-card">
+            {COPY_SERVICES.map((service, serviceIndex) => (
+              <Reveal as="li" key={service.id} index={serviceIndex} className="counter-service-card">
                 <div className="counter-service-head">
                   <span className="counter-service-icon">
                     <StoreIcon name={service.id === 'fotocopias' ? 'copy' : 'book'} size={18} />
@@ -74,7 +75,7 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
                     <li key={detail}>{detail}</li>
                   ))}
                 </ul>
-              </li>
+              </Reveal>
             ))}
           </ul>
 
@@ -83,7 +84,7 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
           </p>
         </div>
 
-        <div className="exam-sheet">
+        <Reveal className="exam-sheet" index={1}>
           <div className="exam-sheet-head">
             <h3>Exámenes de Admisión UNHEVAL</h3>
             <p>
@@ -196,7 +197,7 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
               </div>
             )}
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

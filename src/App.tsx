@@ -240,10 +240,15 @@ export default function App() {
     [activeProductId, enrichedProducts],
   );
 
-  const featuredProducts = useMemo(
-    () => enrichedProducts.filter((item) => item.featured || item.isNew).slice(0, 6),
-    [enrichedProducts],
-  );
+  const featuredProducts = useMemo(() => {
+    const prioritized = enrichedProducts.filter(
+      (item) => item.inStock && (item.featured || item.isNew),
+    );
+    const additional = enrichedProducts.filter(
+      (item) => item.inStock && !item.featured && !item.isNew,
+    );
+    return [...prioritized, ...additional].slice(0, 8);
+  }, [enrichedProducts]);
 
   const showcaseProduct = useMemo(
     () => enrichedProducts.find((item) => item.id === 'cuaderno-espiral-a4') ?? enrichedProducts[0],
@@ -625,6 +630,7 @@ export default function App() {
               title="Selección del mostrador"
               products={featuredProducts}
               favoriteIds={favoriteIds}
+              autoPlayIntervalMs={3800}
               onToggleLike={toggleFavorite}
               onSelectProduct={openProductDetail}
               onAddToCart={(product) => addProductToCart(product, 1)}

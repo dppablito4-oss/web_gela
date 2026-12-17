@@ -433,6 +433,13 @@
   font-size: 0.96rem;
 }
 
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .carousel-arrows {
   display: flex;
   align-items: center;
@@ -440,7 +447,8 @@
   flex-shrink: 0;
 }
 
-.carousel-arrow-btn {
+.carousel-arrow-btn,
+.carousel-play-btn {
   display: grid;
   width: 44px;
   height: 44px;
@@ -451,11 +459,24 @@
   color: var(--ink);
 }
 
-.carousel-arrow-btn:hover:not(:disabled) {
+.carousel-arrow-btn:hover:not(:disabled),
+.carousel-play-btn:hover {
   border-color: var(--accent-text);
   color: var(--accent-text);
   background: var(--surface-quiet);
   box-shadow: var(--shadow-button-hover);
+}
+
+.carousel-arrow-btn:active:not(:disabled),
+.carousel-play-btn:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: var(--shadow-button-pressed);
+}
+
+.carousel-play-btn[aria-pressed='true'] {
+  border-color: var(--accent-fill);
+  background: var(--brand-crimson-soft);
+  color: var(--accent-text);
 }
 
 .carousel-arrow-btn:disabled {
@@ -490,36 +511,59 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 8px;
   margin-top: 14px;
 }
 
 .carousel-dot {
-  position: relative;
-  width: 32px;
-  height: 32px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
 }
 
-.carousel-dot::after {
-  content: '';
+.carousel-dot-pill {
+  position: relative;
   display: block;
-  width: 9px;
-  height: 9px;
-  margin: auto;
+  width: 10px;
+  height: 10px;
+  overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--control-border);
   transition:
-    width 200ms ease-out,
-    background-color 200ms ease-out;
+    width 220ms ease-out,
+    background-color 220ms ease-out;
 }
 
-.carousel-dot.is-active::after {
-  width: 24px;
+.carousel-dot.is-active .carousel-dot-pill {
+  width: 28px;
   background: var(--accent-fill);
+}
+
+.carousel-dots.is-autoplaying .carousel-dot.is-active .carousel-dot-pill {
+  background: var(--control-border);
+}
+
+.carousel-dot-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-fill);
+  transform-origin: left center;
+  animation: carousel-dot-progress var(--carousel-interval, 3800ms) linear forwards;
+}
+
+@keyframes carousel-dot-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* Marquee infinito con texto editorial y pausa en hover */
@@ -2627,7 +2671,8 @@
   .hero-gradient-fallback,
   .liquid-metal-fallback,
   .image-skeleton,
-  .shimmer-surface {
+  .shimmer-surface,
+  .carousel-dot-fill {
     animation: none !important;
   }
 
@@ -2636,7 +2681,7 @@
   .swipe-item-surface,
   .facet-chevron,
   .facets-sidebar,
-  .carousel-dot::after,
+  .carousel-dot-pill,
   .product-image.is-loaded {
     transition: none !important;
   }

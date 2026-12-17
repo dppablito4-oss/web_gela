@@ -38,10 +38,10 @@ export function FilterBar({
       <div className="catalog-controls">
         <button
           type="button"
-          className="button button-quiet catalog-mobile-filters-btn"
+          className="button button-ghost catalog-mobile-filters-btn"
           onClick={onOpenMobileFilters}
         >
-          <StoreIcon name="sliders" size={15} />
+          <StoreIcon name="sliders" size={16} brand />
           <span>Filtros{activeFacetCount > 0 ? ` (${activeFacetCount})` : ''}</span>
         </button>
 
@@ -60,7 +60,7 @@ export function FilterBar({
         </div>
 
         {hasFilters && (
-          <button className="button button-quiet" type="button" onClick={onReset}>
+          <button className="text-link" type="button" onClick={onReset}>
             Limpiar
           </button>
         )}

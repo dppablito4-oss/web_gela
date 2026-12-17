@@ -328,14 +328,14 @@ export function CartDrawer({
                   <div className="ticket-secondary-actions">
                     <button
                       type="button"
-                      className="button button-quiet"
+                      className="button button-ghost"
                       onClick={handleDownloadPng}
                     >
                       Descargar PNG
                     </button>
                     <button
                       type="button"
-                      className="button button-quiet"
+                      className="button button-ghost"
                       onClick={handleDownloadSvg}
                     >
                       Descargar SVG

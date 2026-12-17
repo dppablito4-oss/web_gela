@@ -438,6 +438,8 @@ export function SearchAutocomplete({
                             className="autocomplete-thumb"
                             width={38}
                             height={44}
+                            loading="lazy"
+                            decoding="async"
                           />
                           <span className="autocomplete-item-body">
                             <span className="autocomplete-item-title">

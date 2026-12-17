@@ -69,12 +69,12 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
               {cartCount > 0 ? `Abrir mi pedido (${cartCount})` : 'Abrir mi pedido'}
             </button>
             <a
-              className="button button-outline"
+              className="button button-ghost"
               href={generalWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <StoreIcon name="whatsapp" size={18} />
+              <StoreIcon name="whatsapp" size={18} brand />
               <span>Consultar por WhatsApp</span>
             </a>
           </div>

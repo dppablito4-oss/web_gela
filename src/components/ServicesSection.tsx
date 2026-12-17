@@ -190,7 +190,7 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
             {addedExamLabel && (
               <div className="exam-added-status" role="status">
                 <span>Agregado: {addedExamLabel}</span>
-                <button type="button" className="button button-quiet" onClick={onOpenCart}>
+                <button type="button" className="text-link" onClick={onOpenCart}>
                   Abrir pedido
                 </button>
               </div>

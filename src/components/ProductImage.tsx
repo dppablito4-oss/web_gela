@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { StoreIcon } from './StoreIcon';
 
 interface ProductImageProps {
   src: string;
@@ -6,6 +7,8 @@ interface ProductImageProps {
   fallbackLabel: string;
   className?: string;
   eager?: boolean;
+  width?: number;
+  height?: number;
 }
 
 export function ProductImage({
@@ -14,30 +17,27 @@ export function ProductImage({
   fallbackLabel,
   className = 'product-image',
   eager = false,
+  width,
+  height,
 }: ProductImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(!src);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFailed(!src);
+    setLoaded(false);
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    }
   }, [src]);
 
   if (failed) {
     return (
       <div className="product-image-fallback" role="img" aria-label={alt}>
         <span className="fallback-icon" aria-hidden="true">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-          </svg>
+          <StoreIcon name="book" size={26} brand />
         </span>
         <span className="fallback-caption">{fallbackLabel}</span>
       </div>
@@ -45,13 +45,23 @@ export function ProductImage({
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      className={className}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
+    <>
+      {!loaded && <span className="image-skeleton" aria-hidden="true" />}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        className={`${className}${loaded ? ' is-loaded' : ' is-loading'}`}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          setLoaded(false);
+          setFailed(true);
+        }}
+      />
+    </>
   );
 }

@@ -55,7 +55,8 @@ export function ProductCard({
           alt={product.imageAlt}
           fallbackLabel="Foto no disponible"
           className="product-image product-image-primary"
-          eager
+          width={360}
+          height={450}
         />
         {product.hoverImage && (
           <ProductImage
@@ -63,6 +64,8 @@ export function ProductCard({
             alt={product.hoverImageAlt || product.imageAlt}
             fallbackLabel="Vista en contexto"
             className="product-image product-image-hover"
+            width={360}
+            height={450}
           />
         )}
 

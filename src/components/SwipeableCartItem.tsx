@@ -146,6 +146,8 @@ export function SwipeableCartItem({
               className="cart-item-thumb"
               width={56}
               height={68}
+              loading="lazy"
+              decoding="async"
             />
           ) : (
             <span className="cart-item-thumb-fallback">UNHEVAL</span>

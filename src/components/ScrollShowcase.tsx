@@ -160,7 +160,7 @@ export function ScrollShowcase({
               </button>
               <button
                 type="button"
-                className="button button-outline"
+                className="button button-ghost"
                 onClick={() => onSelectProduct(product)}
               >
                 <span>Ver detalle completo</span>
@@ -178,6 +178,8 @@ export function ScrollShowcase({
                   className="showcase-product-img"
                   width={360}
                   height={360}
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="showcase-floating-price">
                   <span>{product.unit}</span>

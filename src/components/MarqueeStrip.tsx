@@ -1,3 +1,5 @@
+import { StoreIcon } from './StoreIcon';
+
 const MARQUEE_ITEMS = [
   'Útiles escolares',
   'Exámenes UNHEVAL 2020–2026',
@@ -16,7 +18,7 @@ export function MarqueeStrip() {
             <span key={item} className="marquee-item">
               <span className="marquee-text">{item}</span>
               <span className="marquee-separator" aria-hidden="true">
-                ◆
+                <StoreIcon name="diamond" size={16} brand />
               </span>
             </span>
           ))}
@@ -25,7 +27,9 @@ export function MarqueeStrip() {
           {MARQUEE_ITEMS.map((item) => (
             <span key={`dup-${item}`} className="marquee-item">
               <span className="marquee-text">{item}</span>
-              <span className="marquee-separator">◆</span>
+              <span className="marquee-separator">
+                <StoreIcon name="diamond" size={16} brand />
+              </span>
             </span>
           ))}
         </div>

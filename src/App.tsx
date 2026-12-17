@@ -10,10 +10,12 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { MarqueeStrip } from './components/MarqueeStrip';
+import { MobileStickyCtaBar } from './components/MobileStickyCtaBar';
 import { PageTransitionOverlay, type PageTransitionPhase } from './components/PageTransitionOverlay';
 import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
+import { ProductGridSkeleton } from './components/ProductGridSkeleton';
 import { PullToRefresh } from './components/PullToRefresh';
 import { ScrollShowcase } from './components/ScrollShowcase';
 import { ServicesSection } from './components/ServicesSection';
@@ -123,6 +125,8 @@ export default function App() {
   );
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const [isCatalogRefreshing, setIsCatalogRefreshing] = useState(false);
   const [cartAnnouncement, setCartAnnouncement] = useState('');
   const [transitionPhase, setTransitionPhase] = useState<PageTransitionPhase>('idle');
 
@@ -551,7 +555,7 @@ export default function App() {
           />
         ) : (
           <>
-            <Hero theme={theme} />
+            <Hero theme={theme} onHeroVisibilityChange={setIsHeroVisible} />
 
             {/* Carrusel horizontal snap inmediatamente después del Hero */}
             <ProductCarousel
@@ -676,11 +680,14 @@ export default function App() {
                     />
 
                     <PullToRefresh
+                      onRefreshingChange={setIsCatalogRefreshing}
                       onRefresh={() =>
                         setCartAnnouncement('Disponibilidad del catálogo actualizada.')
                       }
                     >
-                      {products.length > 0 ? (
+                      {isCatalogRefreshing ? (
+                        <ProductGridSkeleton count={6} />
+                      ) : products.length > 0 ? (
                         <ProductGrid
                           products={products}
                           favoriteIds={favoriteIds}
@@ -745,7 +752,14 @@ export default function App() {
       <FloatingActions
         cartCount={cartCount}
         isCartOpen={isCartOpen}
-        hasMobileStickyBar={Boolean(activeProduct)}
+        hasMobileStickyBar={Boolean(activeProduct) || !isHeroVisible}
+        onOpenCart={() => setIsCartOpen(true)}
+      />
+
+      <MobileStickyCtaBar
+        visible={!activeProduct && !isHeroVisible && !isCartOpen}
+        cartCount={cartCount}
+        onExploreCatalog={() => navigateToSection('catalogo')}
         onOpenCart={() => setIsCartOpen(true)}
       />
 

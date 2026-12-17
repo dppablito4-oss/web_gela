@@ -201,7 +201,7 @@ export function buildWhatsAppOrderUrl(payload: TicketPayload): string {
     ...payload.items.map((item) => {
       const variant = formatItemVariantSummary(item);
       const variantText = variant ? ` (${variant})` : '';
-      return `• ${item.quantity}x ${item.name}${variantText} — ${formatPrice(item.unitPrice * item.quantity)}`;
+      return `- ${item.quantity}x ${item.name}${variantText} — ${formatPrice(item.unitPrice * item.quantity)}`;
     }),
     '',
     `*Total estimado:* ${formatPrice(total)}`,

@@ -141,7 +141,7 @@ export function ProductDetailPage({
     <div className="pdp-page">
       <div className="container">
         <div className="pdp-topbar">
-          <button type="button" className="button button-quiet pdp-back-btn" onClick={onBack}>
+          <button type="button" className="button button-ghost pdp-back-btn" onClick={onBack}>
             <StoreIcon name="arrow" size={16} />
             <span>Volver al catálogo</span>
           </button>
@@ -164,7 +164,8 @@ export function ProductDetailPage({
                     src={item.src}
                     alt=""
                     fallbackLabel={`${index + 1}`}
-                    eager
+                    width={76}
+                    height={95}
                   />
                 </button>
               ))}
@@ -176,6 +177,8 @@ export function ProductDetailPage({
                 alt={activePhoto.alt}
                 fallbackLabel="Foto no disponible"
                 className="pdp-main-image"
+                width={480}
+                height={600}
                 eager
               />
               <div className="product-badges">
@@ -386,7 +389,7 @@ export function ProductDetailPage({
                   Se {quantity === 1 ? 'agregó 1 unidad' : `agregaron ${quantity} unidades`} (
                   {activeSize.label}) a tu pedido.
                 </span>
-                <button type="button" className="button button-quiet" onClick={onOpenCart}>
+                <button type="button" className="text-link" onClick={onOpenCart}>
                   Ver pedido
                 </button>
               </div>
@@ -502,7 +505,7 @@ export function ProductDetailPage({
                   </p>
                 )}
 
-                <button type="submit" className="button button-outline">
+                <button type="submit" className="button button-ghost">
                   Publicar reseña
                 </button>
               </form>
@@ -535,6 +538,8 @@ export function ProductDetailPage({
             className="pdp-sticky-thumb"
             width={44}
             height={44}
+            loading="lazy"
+            decoding="async"
           />
           <div className="pdp-sticky-meta">
             <strong>{product.name}</strong>

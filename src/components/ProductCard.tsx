@@ -7,9 +7,19 @@ import { ProductPrice } from './ProductPrice';
 import { RatingStars } from './RatingStars';
 import { StoreIcon } from './StoreIcon';
 
+export type CardMediaRatio = 'square' | 'tall' | 'wide';
+
+const MEDIA_DIMENSIONS: Record<CardMediaRatio, { width: number; height: number }> = {
+  square: { width: 400, height: 400 },
+  tall: { width: 360, height: 450 },
+  wide: { width: 450, height: 360 },
+};
+
 interface ProductCardProps {
   product: Product;
   isLiked?: boolean;
+  mediaRatio?: CardMediaRatio;
+  compact?: boolean;
   onToggleLike?: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
@@ -18,6 +28,8 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   isLiked = false,
+  mediaRatio = 'square',
+  compact = false,
   onToggleLike,
   onSelectProduct,
   onAddToCart,
@@ -36,6 +48,7 @@ export function ProductCard({
   const hasDiscount =
     product.previousPrice !== undefined && product.previousPrice > product.price;
   const soldOut = !product.inStock;
+  const dims = MEDIA_DIMENSIONS[mediaRatio];
 
   const handleQuickAdd = () => {
     if (soldOut) return;
@@ -48,15 +61,17 @@ export function ProductCard({
   };
 
   return (
-    <article className={`product-card${soldOut ? ' is-soldout' : ''}`}>
-      <div className="product-photo">
+    <article
+      className={`product-card${compact ? ' product-card-compact' : ''}${soldOut ? ' is-soldout' : ''}`}
+    >
+      <div className={`product-photo product-photo-${mediaRatio}`}>
         <ProductImage
           src={product.image}
           alt={product.imageAlt}
           fallbackLabel="Foto no disponible"
           className="product-image product-image-primary"
-          width={360}
-          height={450}
+          width={dims.width}
+          height={dims.height}
         />
         {product.hoverImage && (
           <ProductImage
@@ -64,8 +79,8 @@ export function ProductCard({
             alt={product.hoverImageAlt || product.imageAlt}
             fallbackLabel="Vista en contexto"
             className="product-image product-image-hover"
-            width={360}
-            height={450}
+            width={dims.width}
+            height={dims.height}
           />
         )}
 
@@ -105,13 +120,13 @@ export function ProductCard({
             data-product-trigger={product.id}
             onClick={() => onSelectProduct(product)}
           >
-            {product.name}
+            <span className="product-title-text">{product.name}</span>
           </button>
         </h3>
         <RatingStars
           rating={product.rating}
           reviewCount={product.reviewCount}
-          size={14}
+          size={13}
         />
         <p className="product-unit">{product.unit}</p>
 
@@ -129,11 +144,16 @@ export function ProductCard({
             }
           >
             {soldOut ? (
-              <span>Agotado</span>
+              <>
+                <StoreIcon name="close" size={15} className="product-add-soldout-icon" />
+                <span className="product-add-label">Agotado</span>
+              </>
             ) : (
               <>
-                <StoreIcon name={justAdded ? 'check' : 'plus'} size={15} />
-                <span>{justAdded ? 'Agregado' : 'Agregar'}</span>
+                <StoreIcon name={justAdded ? 'check' : 'cart'} size={16} />
+                <span className="product-add-label">
+                  {justAdded ? 'Agregado' : 'Agregar'}
+                </span>
               </>
             )}
           </button>

@@ -287,6 +287,8 @@ export function ProductCarousel({
           <ProductCard
             product={product}
             isLiked={favoriteIds.includes(product.id)}
+            mediaRatio="square"
+            compact
             onToggleLike={onToggleLike}
             onSelectProduct={onSelectProduct}
             onAddToCart={onAddToCart}

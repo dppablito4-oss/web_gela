@@ -24,8 +24,8 @@ GitHub Actions compila los pull requests hacia `main` y publica desde `main` en 
 | Área | Ubicación | Responsabilidad |
 | --- | --- | --- |
 | Entrada y composición | [`index.html`](index.html), [`src/main.tsx`](src/main.tsx), [`src/App.tsx`](src/App.tsx) | Metadatos, arranque de React, secciones públicas y estado de filtros y ficha de producto. |
-| Interfaz | [`src/components/`](src/components/) | Portada, navegación, tarjetas, ficha, filtros, carrito, servicios y pie de página. También contiene el componente de CMS pendiente de conectar. |
-| Catálogo visible y marca | [`src/data/demoCatalog.ts`](src/data/demoCatalog.ts), [`src/data/categories.ts`](src/data/categories.ts), [`src/data/storefront.ts`](src/data/storefront.ts) | Productos y precios referenciales, categorías, nombre visible, ciudad y categorías destacadas. |
+| Interfaz | [`src/components/`](src/components/) | Portada, navegación, tarjetas, ficha, filtros, carrito, servicios, pie de página y panel de administración. |
+| Catálogo de muestra y marca | [`src/data/demoCatalog.ts`](src/data/demoCatalog.ts), [`src/data/categories.ts`](src/data/categories.ts), [`src/data/storefront.ts`](src/data/storefront.ts) | Productos de demostración, categorías, nombre visible y ciudad. |
 | Modelo y reglas del catálogo | [`src/types/product.ts`](src/types/product.ts), [`src/utils/filterProducts.ts`](src/utils/filterProducts.ts), [`src/utils/formatPrice.ts`](src/utils/formatPrice.ts) | Tipos compartidos, búsqueda sin distinción de tildes, filtros, orden y formato de precios en soles. |
 | Identidad visual y tema | [`src/styles/tokens.css`](src/styles/tokens.css), [`src/styles/global.css`](src/styles/global.css), [`src/hooks/useTheme.ts`](src/hooks/useTheme.ts), [`public/`](public/) | Colores y superficies de ambos temas, estilos adaptables, preferencia de tema, logo y fotografías. |
 | Persistencia del catálogo | [`src/services/catalogService.ts`](src/services/catalogService.ts), [`src/lib/supabase.ts`](src/lib/supabase.ts), [`supabase/schema.sql`](supabase/schema.sql) | Lectura y edición de productos, conversión entre filas y `Product`, respaldo local y políticas de acceso. |
@@ -33,9 +33,9 @@ GitHub Actions compila los pull requests hacia `main` y publica desde `main` en 
 
 ### Flujo actual
 
-- `App.tsx` lee `DEMO_PRODUCTS` para el catálogo, los destacados y las fichas. Conecta la búsqueda, los filtros, el orden, los favoritos guardados en el navegador y el selector de tema.
-- La ficha y `ServicesSection` agregan artículos a `CartDrawer`. El carrito genera un ticket descargable y puede abrir una consulta por WhatsApp si el contacto está configurado. La tienda confirma los precios, la disponibilidad y el recojo. `AdminCmsModal` está pendiente de conectar.
-- `catalogService.ts` conserva su propio flujo de datos. En modo local lee `localStorage` y usa [`src/data/products.ts`](src/data/products.ts) como base. En modo Supabase carga los productos remotos, guarda una copia en el navegador y puede recurrir a ella ante errores de lectura. Cambiar este servicio o configurar Supabase todavía requiere integrar su fuente con `App.tsx` para que surta efecto en la tienda pública.
+- `App.tsx` usa [`useCatalog`](src/hooks/useCatalog.ts) para alimentar el listado, los destacados, la búsqueda y las fichas desde Supabase. Sin configuración de Supabase, usa `DEMO_PRODUCTS`. Si falla la lectura remota, puede mostrar una copia guardada de ese proyecto en el navegador.
+- El panel de administración se abre en `/#admin`. Las ediciones confirmadas por Supabase actualizan el mismo catálogo que ve la tienda. La edición está disponible para administradores con una conexión activa al catálogo.
+- La ficha y `ServicesSection` agregan artículos a `CartDrawer`. El carrito genera un ticket descargable y puede abrir una consulta por WhatsApp si el contacto está configurado. La tienda confirma los precios, la disponibilidad y el recojo.
 
 ## Criterios para contribuir
 
@@ -50,7 +50,7 @@ GitHub Actions compila los pull requests hacia `main` y publica desde `main` en 
 La siguiente secuencia es una propuesta de evolución. La prioridad es que la información y el flujo de atención correspondan a lo que el negocio pueda operar.
 
 1. **Preparar el catálogo real.** Reunir precios vigentes, disponibilidad, fotos, unidades de venta y variantes. Confirmar con la tienda sus horarios, ubicación, servicios y condiciones de recojo antes de publicar esos datos.
-2. **Conectar catálogo y CMS.** Usar el mismo origen de productos para el listado, los destacados y la ficha. Conservar un modo de demostración y diseñar los estados de carga, catálogo vacío y error. Validar en un proyecto de prueba que la lectura pública funcione y que solo el personal autorizado pueda editar.
+2. **Mantener el catálogo y el CMS.** Usar el panel para actualizar precios, fotos y disponibilidad. Validar en un proyecto de prueba la lectura pública y los permisos de edición cuando cambien el esquema o el sistema de acceso.
 3. **Habilitar pedidos para recojo.** Integrar las variantes de la ficha con el carrito y reutilizar el ticket y el enlace a WhatsApp. Mostrar claramente los datos del recojo y los medios de pago confirmados por la tienda. Explicar en la web cómo confirma el negocio un pedido recibido por WhatsApp.
 4. **Incorporar los servicios.** Publicar las opciones de fotocopiado y, una vez confirmados sus precios y alcance, integrar los exámenes UNHEVAL. Definir con el negocio qué servicios requieren una cotización y cuáles pueden sumarse al carrito.
 5. **Preparar la publicación y el mantenimiento.** Documentar el despliegue cuando se elija el alojamiento, actualizar los metadatos para el catálogo real y cubrir con pruebas los flujos de catálogo, permisos y pedidos a medida que se habiliten.

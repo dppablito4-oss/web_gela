@@ -8,6 +8,8 @@ import { StoreIcon } from './StoreIcon';
 
 interface FooterProps {
   theme: ThemeMode;
+  hasFeaturedProducts: boolean;
+  adminHref?: string;
   onNavigateSection: (sectionId: string) => void;
   onSelectCategory: (category: CategoryId) => void;
   onFilterFavorites: () => void;
@@ -16,6 +18,8 @@ interface FooterProps {
 
 export function Footer({
   theme,
+  hasFeaturedProducts,
+  adminHref,
   onNavigateSection,
   onSelectCategory,
   onFilterFavorites,
@@ -128,11 +132,13 @@ export function Footer({
           <div className="footer-col">
             <h4>Copias Gela</h4>
             <ul>
-              <li>
-                <a href="#destacados" onClick={(e) => handleNavClick(e, 'destacados')}>
-                  Selección del mostrador
-                </a>
-              </li>
+              {hasFeaturedProducts && (
+                <li>
+                  <a href="#destacados" onClick={(e) => handleNavClick(e, 'destacados')}>
+                    Selección del mostrador
+                  </a>
+                </li>
+              )}
               <li>
                 <a href="#catalogo" onClick={(e) => handleNavClick(e, 'catalogo')}>
                   Todo el catálogo
@@ -148,6 +154,7 @@ export function Footer({
               <li>
                 <span className="footer-static-item">{STORE_CONFIG.pickupAddress}</span>
               </li>
+              {adminHref && <li><a href={adminHref}>Administración</a></li>}
             </ul>
           </div>
         </div>

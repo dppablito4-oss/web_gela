@@ -89,7 +89,7 @@ export function ProductDetailPage({
   const activeSize =
     sizeOptions.find((option) => option.id === selectedSizeId) ?? sizeOptions[0];
   const activeColor = colorOptions.find((c) => c.id === selectedColorId);
-  const unitPrice = Math.max(0.5, product.price + (activeSize.priceDelta ?? 0));
+  const unitPrice = Math.max(0, product.price + (activeSize.priceDelta ?? 0));
   const previousPrice =
     product.previousPrice !== undefined
       ? Math.max(unitPrice, product.previousPrice + (activeSize.priceDelta ?? 0))

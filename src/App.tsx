@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CartDrawer } from './components/CartDrawer';
 import { CategoryPills } from './components/CategoryPills';
 import { EmptyState } from './components/EmptyState';
@@ -7,7 +7,7 @@ import { FaqSection } from './components/FaqSection';
 import { FilterBar } from './components/FilterBar';
 import { FloatingActions } from './components/FloatingActions';
 import { Footer } from './components/Footer';
-import { Header } from './components/Header';
+import { Header, SCROLLSPY_LINKS } from './components/Header';
 import { Hero } from './components/Hero';
 import { MarqueeStrip } from './components/MarqueeStrip';
 import { MobileStickyCtaBar } from './components/MobileStickyCtaBar';
@@ -15,14 +15,16 @@ import { PageTransitionOverlay, type PageTransitionPhase } from './components/Pa
 import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
+import { ProductGridSkeleton } from './components/ProductGridSkeleton';
 import { ScrollShowcase } from './components/ScrollShowcase';
 import { ServicesSection } from './components/ServicesSection';
 import { StatsStrip } from './components/StatsStrip';
 import { VisitSection } from './components/VisitSection';
 import { CATEGORIES, CATEGORY_MAP } from './data/categories';
-import { CATALOG_MAX_PRICE, DEMO_PRODUCTS } from './data/demoCatalog';
+import { useCatalog } from './hooks/useCatalog';
 import { useScrollSpy } from './hooks/useScrollSpy';
 import { useTheme } from './hooks/useTheme';
+import { isSupabaseConfigured } from './lib/supabase';
 import type {
   CartItem,
   CategoryId,
@@ -33,21 +35,16 @@ import type {
 } from './types/product';
 import { filterAndSortProducts } from './utils/filterProducts';
 
-const CART_STORAGE_KEY = 'copias-gela-cart-v1';
-const ARCHIVED_CART_STORAGE_KEY = 'copias-gela-archived-cart-v1';
-const FAVORITES_STORAGE_KEY = 'copias-gela-favorites-v1';
-const REVIEWS_STORAGE_KEY = 'copias-gela-reviews-v1';
+const STORAGE_SUFFIX = isSupabaseConfigured ? '-supabase' : '';
+const CART_STORAGE_KEY = `copias-gela-cart-v1${STORAGE_SUFFIX}`;
+const ARCHIVED_CART_STORAGE_KEY = `copias-gela-archived-cart-v1${STORAGE_SUFFIX}`;
+const FAVORITES_STORAGE_KEY = `copias-gela-favorites-v1${STORAGE_SUFFIX}`;
+const REVIEWS_STORAGE_KEY = `copias-gela-reviews-v1${STORAGE_SUFFIX}`;
 const PRODUCT_HASH_PREFIX = '#producto/';
-
-const SECTION_IDS = [
-  'inicio',
-  'destacados',
-  'catalogo',
-  'escaparate',
-  'servicios',
-  'faq',
-  'visitanos',
-];
+const ADMIN_HASH = '#admin';
+const AdminCmsModal = lazy(() => import('./components/AdminCmsModal').then(({ AdminCmsModal }) => ({
+  default: AdminCmsModal,
+})));
 
 const INITIAL_FILTERS: FilterState = {
   search: '',
@@ -58,7 +55,7 @@ const INITIAL_FILTERS: FilterState = {
   onlyNew: false,
   selectedSizes: [],
   selectedColors: [],
-  maxPrice: CATALOG_MAX_PRICE,
+  maxPrice: null,
   sortBy: 'featured',
 };
 
@@ -91,8 +88,7 @@ function getProductIdFromHash(): string | null {
   const hash = window.location.hash;
   if (!hash.startsWith(PRODUCT_HASH_PREFIX)) return null;
   try {
-    const id = decodeURIComponent(hash.slice(PRODUCT_HASH_PREFIX.length));
-    return DEMO_PRODUCTS.some((p) => p.id === id) ? id : null;
+    return decodeURIComponent(hash.slice(PRODUCT_HASH_PREFIX.length)) || null;
   } catch {
     return null;
   }
@@ -112,8 +108,10 @@ function scrollToSection(sectionId: string) {
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
+  const { catalog, isCatalogLoading, refreshCatalog, saveProduct, deleteProduct } = useCatalog();
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [activeProductId, setActiveProductId] = useState<string | null>(getProductIdFromHash);
+  const [isAdminOpen, setIsAdminOpen] = useState(() => window.location.hash === ADMIN_HASH);
   const [userReviewsByProduct, setUserReviewsByProduct] =
     useState<Record<string, ProductReview[]>>(readInitialReviews);
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
@@ -135,8 +133,6 @@ export default function App() {
   const transitionTimerOutRef = useRef<number | null>(null);
   const detailTriggerRef = useRef<{ element: HTMLElement; selector?: string } | null>(null);
   const cartTriggerRef = useRef<HTMLElement | null>(null);
-
-  const activeSectionId = useScrollSpy(SECTION_IDS, !activeProductId);
 
   useEffect(() => {
     try {
@@ -173,7 +169,13 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       const nextId = getProductIdFromHash();
+      const openAdmin = window.location.hash === ADMIN_HASH;
       setActiveProductId(nextId);
+      setIsAdminOpen(openAdmin);
+      if (openAdmin) {
+        setIsCartOpen(false);
+        setIsMobileFiltersOpen(false);
+      }
       if (nextId) {
         window.scrollTo({ top: 0 });
       }
@@ -210,12 +212,8 @@ export default function App() {
     }, 300);
   }, []);
 
-  useEffect(() => {
-    if (activeProductId) document.getElementById('pdp-title')?.focus({ preventScroll: true });
-  }, [activeProductId]);
-
   const enrichedProducts = useMemo<Product[]>(() => {
-    return DEMO_PRODUCTS.map((product) => {
+    return catalog.products.map((product) => {
       const extraReviews = userReviewsByProduct[product.id] ?? [];
       if (extraReviews.length === 0) return product;
 
@@ -230,7 +228,7 @@ export default function App() {
         rating: Number(avg.toFixed(1)),
       };
     });
-  }, [userReviewsByProduct]);
+  }, [catalog.products, userReviewsByProduct]);
 
   const activeProduct = useMemo(
     () =>
@@ -240,15 +238,42 @@ export default function App() {
     [activeProductId, enrichedProducts],
   );
 
-  const featuredProducts = useMemo(
-    () => enrichedProducts.filter((item) => item.featured || item.isNew).slice(0, 6),
-    [enrichedProducts],
-  );
+  const visibleProductId = activeProduct?.id;
+  useEffect(() => {
+    if (visibleProductId) document.getElementById('pdp-title')?.focus({ preventScroll: true });
+  }, [visibleProductId]);
+
+  const featuredProducts = useMemo(() => {
+    const featured = enrichedProducts.filter((item) => item.featured || (catalog.source === 'demo' && item.isNew));
+    const selection = featured.length > 0 ? featured : enrichedProducts.filter((item) => item.isNew);
+    return selection.slice(0, 6);
+  }, [catalog.source, enrichedProducts]);
 
   const showcaseProduct = useMemo(
-    () => enrichedProducts.find((item) => item.id === 'cuaderno-espiral-a4') ?? enrichedProducts[0],
-    [enrichedProducts],
+    () => catalog.source === 'demo'
+      ? enrichedProducts.find((item) => item.id === 'cuaderno-espiral-a4')
+      : undefined,
+    [catalog.source, enrichedProducts],
   );
+
+  const sectionLinks = useMemo(() => SCROLLSPY_LINKS.filter(({ id }) => {
+    if (id === 'destacados') return featuredProducts.length > 0;
+    if (id === 'escaparate') return Boolean(showcaseProduct);
+    return true;
+  }), [featuredProducts.length, showcaseProduct]);
+  const activeSectionId = useScrollSpy(sectionLinks.map(({ id }) => id), !activeProduct);
+
+  const { sizeFacets, colorFacets, priceCeiling } = useMemo(() => {
+    const sizes = new Set<string>();
+    const colors = new Map<string, ColorVariant>();
+    let ceiling = 1;
+    for (const product of catalog.products) {
+      product.sizeFacets?.forEach((size) => sizes.add(size));
+      product.colorVariants?.forEach((color) => colors.set(color.id, color));
+      ceiling = Math.max(ceiling, Math.ceil(product.price));
+    }
+    return { sizeFacets: [...sizes], colorFacets: [...colors.values()], priceCeiling: ceiling };
+  }, [catalog.products]);
 
   const relatedProducts = useMemo(() => {
     if (!activeProduct) return [];
@@ -269,7 +294,7 @@ export default function App() {
   const activeFacetCount =
     filters.selectedSizes.length +
     filters.selectedColors.length +
-    (filters.maxPrice < CATALOG_MAX_PRICE ? 1 : 0);
+    (filters.maxPrice !== null ? 1 : 0);
 
   const hasFilters =
     Boolean(filters.search.trim()) ||
@@ -332,7 +357,7 @@ export default function App() {
   const openProductDetail = useCallback(
     (product: Product) => {
       const focused = document.activeElement;
-      if (!activeProductId && focused instanceof HTMLElement) {
+      if (!visibleProductId && focused instanceof HTMLElement) {
         const section = focused.parentElement?.closest('[id]');
         const trigger = focused.dataset.productTrigger;
         detailTriggerRef.current = {
@@ -351,7 +376,7 @@ export default function App() {
         window.scrollTo({ top: 0 });
       });
     },
-    [activeProductId, runPageTransition],
+    [visibleProductId, runPageTransition],
   );
 
   const closeProductDetail = useCallback(() => {
@@ -370,7 +395,7 @@ export default function App() {
   }, [runPageTransition]);
 
   useEffect(() => {
-    if (!activeProductId || isCartOpen) return;
+    if (!visibleProductId || isCartOpen || isAdminOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault();
@@ -378,11 +403,16 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeProductId, isCartOpen, closeProductDetail]);
+  }, [visibleProductId, isCartOpen, isAdminOpen, closeProductDetail]);
+
+  const closeAdmin = useCallback(() => {
+    setIsAdminOpen(false);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }, []);
 
   const navigateToSection = useCallback(
     (sectionId: string) => {
-      if (activeProductId) {
+      if (visibleProductId) {
         runPageTransition(
           () => {
             setActiveProductId(null);
@@ -406,7 +436,7 @@ export default function App() {
       }
       scrollToSection(sectionId);
     },
-    [activeProductId, runPageTransition],
+    [visibleProductId, runPageTransition],
   );
 
   const handleSearchSubmit = useCallback(() => {
@@ -455,8 +485,8 @@ export default function App() {
       selectedColor?: ColorVariant,
     ) => {
       if (!product.inStock) return;
-      const chosenOption =
-        selectedSizeLabel ?? product.sizeOptions?.[0]?.label ?? undefined;
+      const standardOption = product.sizeOptions?.[0];
+      const chosenOption = selectedSizeLabel ?? standardOption?.label ?? product.unit;
       const keyParts = [product.id];
       if (chosenOption) keyParts.push(chosenOption);
       if (selectedColor) keyParts.push(selectedColor.id);
@@ -467,7 +497,7 @@ export default function App() {
         productId: product.id,
         name: product.name,
         categoryLabel: CATEGORY_MAP[product.category]?.label ?? product.category,
-        unitPrice: priceOverride ?? product.price,
+        unitPrice: priceOverride ?? Math.max(0, product.price + (standardOption?.priceDelta ?? 0)),
         unit: product.unit,
         quantity,
         image: product.image,
@@ -591,6 +621,7 @@ export default function App() {
         onFilterFavorites={handleFilterFavorites}
         onNavigateSection={navigateToSection}
         activeSectionId={activeSectionId}
+        sectionLinks={sectionLinks}
         isProductDetail={Boolean(activeProduct)}
         favoriteCount={favoriteIds.length}
         theme={theme}
@@ -619,16 +650,18 @@ export default function App() {
             <Hero theme={theme} onHeroVisibilityChange={setIsHeroVisible} />
 
             {/* Carrusel horizontal snap inmediatamente después del Hero */}
-            <ProductCarousel
-              id="destacados"
-              headingId="featured-carousel-heading"
-              title="Selección del mostrador"
-              products={featuredProducts}
-              favoriteIds={favoriteIds}
-              onToggleLike={toggleFavorite}
-              onSelectProduct={openProductDetail}
-              onAddToCart={(product) => addProductToCart(product, 1)}
-            />
+            {featuredProducts.length > 0 && (
+              <ProductCarousel
+                id="destacados"
+                headingId="featured-carousel-heading"
+                title="Selección del mostrador"
+                products={featuredProducts}
+                favoriteIds={favoriteIds}
+                onToggleLike={toggleFavorite}
+                onSelectProduct={openProductDetail}
+                onAddToCart={(product) => addProductToCart(product, 1)}
+              />
+            )}
 
             {/* Cinta editorial infinita que pausa al pasar el cursor */}
             <MarqueeStrip />
@@ -645,11 +678,22 @@ export default function App() {
                       Catálogo de librería y útiles
                     </h2>
                     <p>
-                      Precios, fotos y disponibilidad referenciales. Confirma con la tienda antes
-                      de coordinar el recojo.
+                      {catalog.source === 'demo'
+                        ? 'Catálogo de muestra. Precios, fotos y disponibilidad referenciales.'
+                        : 'Consulta precios y disponibilidad con la tienda antes de coordinar el recojo.'}
                     </p>
                   </div>
                 </div>
+
+                {catalog.source === 'cache' && (
+                  <p role="status">
+                    Se muestra la última copia guardada del catálogo.{' '}
+                    <button type="button" className="text-link" disabled={isCatalogLoading}
+                      onClick={() => void refreshCatalog()}>
+                      {isCatalogLoading ? 'Actualizando…' : 'Reintentar conexión'}
+                    </button>
+                  </p>
+                )}
 
                 <CategoryPills
                   categories={CATEGORIES}
@@ -679,6 +723,9 @@ export default function App() {
                     filters={filters}
                     resultsCount={products.length}
                     activeFacetCount={activeFacetCount}
+                    sizeFacets={sizeFacets}
+                    colorFacets={colorFacets}
+                    priceCeiling={priceCeiling}
                     isMobileOpen={isMobileFiltersOpen}
                     onCloseMobile={() => setIsMobileFiltersOpen(false)}
                     onToggleSize={toggleSizeFacet}
@@ -691,7 +738,7 @@ export default function App() {
                         ...current,
                         selectedSizes: [],
                         selectedColors: [],
-                        maxPrice: CATALOG_MAX_PRICE,
+                        maxPrice: null,
                       }))
                     }
                   />
@@ -716,6 +763,7 @@ export default function App() {
 
                     <ActiveFilterChips
                       filters={filters}
+                      colorFacets={colorFacets}
                       onClearSearch={() =>
                         setFilters((current) => ({ ...current, search: '' }))
                       }
@@ -734,12 +782,24 @@ export default function App() {
                       onRemoveSize={toggleSizeFacet}
                       onRemoveColor={toggleColorFacet}
                       onResetPrice={() =>
-                        setFilters((current) => ({ ...current, maxPrice: CATALOG_MAX_PRICE }))
+                        setFilters((current) => ({ ...current, maxPrice: null }))
                       }
                       onResetAll={resetFilters}
                     />
 
-                    {products.length > 0 ? (
+                    {isCatalogLoading && catalog.products.length === 0 ? (
+                      <ProductGridSkeleton />
+                    ) : catalog.source === 'unavailable' ? (
+                      <EmptyState
+                        variant="search"
+                        title="No pudimos cargar el catálogo"
+                        description="Intenta conectarte nuevamente para consultar los productos."
+                        actionLabel="Reintentar"
+                        onAction={() => void refreshCatalog()}
+                      />
+                    ) : catalog.products.length === 0 ? (
+                      <p role="status">Por el momento no hay productos publicados en el catálogo.</p>
+                    ) : products.length > 0 ? (
                       <ProductGrid
                         products={products}
                         favoriteIds={favoriteIds}
@@ -772,14 +832,16 @@ export default function App() {
               </section>
             </div>
 
-            <ScrollShowcase
-              product={showcaseProduct}
-              theme={theme}
-              onSelectProduct={openProductDetail}
-              onAddToCart={(product) => addProductToCart(product, 1)}
-            />
+            {showcaseProduct && (
+              <ScrollShowcase
+                product={showcaseProduct}
+                theme={theme}
+                onSelectProduct={openProductDetail}
+                onAddToCart={(product) => addProductToCart(product, 1)}
+              />
+            )}
 
-            <StatsStrip />
+            <StatsStrip productCount={catalog.products.length} />
 
             <ServicesSection
               onAddExamToCart={upsertCartItem}
@@ -795,6 +857,8 @@ export default function App() {
 
       <Footer
         theme={theme}
+        hasFeaturedProducts={featuredProducts.length > 0}
+        adminHref={isSupabaseConfigured ? ADMIN_HASH : undefined}
         onNavigateSection={navigateToSection}
         onSelectCategory={handleFilterCategoryFromExternal}
         onFilterFavorites={handleFilterFavorites}
@@ -827,6 +891,20 @@ export default function App() {
         onRemoveItem={removeCartItem}
         onClearCart={clearCart}
       />
+
+      {isAdminOpen && (
+        <Suspense fallback={<p className="sr-only" role="status">Abriendo administración…</p>}>
+          <AdminCmsModal
+            products={catalog.products}
+            catalogSource={catalog.source}
+            isCatalogLoading={isCatalogLoading}
+            onRetry={() => void refreshCatalog()}
+            onClose={closeAdmin}
+            onSaveProduct={saveProduct}
+            onDeleteProduct={deleteProduct}
+          />
+        </Suspense>
+      )}
 
       <PageTransitionOverlay phase={transitionPhase} />
     </div>

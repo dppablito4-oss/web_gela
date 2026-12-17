@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PAYMENT_METHODS, STORE_CONFIG, type PaymentMethodId } from '../config/store';
+import { STORE_CONFIG } from '../config/store';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import {
   buildWhatsAppOrderUrl,
+  canShareTicketImage,
+  copyTextToClipboard,
   createOrderCode,
   downloadSvgFile,
   downloadTicketAsPng,
+  formatWhatsAppOrderMessage,
   generateOrderTicketSvg,
   getCartTotal,
+  shareTicketAsPng,
 } from '../utils/ticketSvg';
 import { EmptyState } from './EmptyState';
 import Magnet from './reactbits/Magnet';
@@ -45,12 +49,15 @@ export function CartDrawer({
 }: CartDrawerProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [customerName, setCustomerName] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('yape');
   const [notes, setNotes] = useState('');
   const [orderCode, setOrderCode] = useState(() => createOrderCode());
   const [createdAt, setCreatedAt] = useState(() => new Date());
   const [statusMessage, setStatusMessage] = useState('');
+  const [copiedText, setCopiedText] = useState(false);
+
+  const canShareImage = useMemo(() => canShareTicketImage(), []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -58,6 +65,7 @@ export function CartDrawer({
     setOrderCode(createOrderCode());
     setCreatedAt(new Date());
     setStatusMessage('');
+    setCopiedText(false);
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -92,6 +100,10 @@ export function CartDrawer({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
     };
   }, [isOpen, onClose]);
 
@@ -105,12 +117,11 @@ export function CartDrawer({
     () => ({
       orderCode,
       customerName,
-      paymentMethod,
       notes,
       items,
       createdAt,
     }),
-    [orderCode, customerName, paymentMethod, notes, items, createdAt],
+    [orderCode, customerName, notes, items, createdAt],
   );
 
   const ticketSvg = useMemo(
@@ -128,18 +139,44 @@ export function CartDrawer({
   const handleDownloadPng = async () => {
     if (!ticketSvg) return;
     try {
-      await downloadTicketAsPng(ticketSvg, `ticket-${orderCode.toLowerCase()}.png`);
-      setStatusMessage('Ticket PNG descargado.');
+      await downloadTicketAsPng(ticketSvg, `boleta-${orderCode.toLowerCase()}.png`);
+      setStatusMessage('Boleta PNG descargada.');
     } catch {
-      downloadSvgFile(ticketSvg, `ticket-${orderCode.toLowerCase()}.svg`);
-      setStatusMessage('Ticket SVG descargado correctamente.');
+      downloadSvgFile(ticketSvg, `boleta-${orderCode.toLowerCase()}.svg`);
+      setStatusMessage('Boleta SVG descargada correctamente.');
     }
   };
 
-  const handleDownloadSvg = () => {
+  const handleSharePng = async () => {
     if (!ticketSvg) return;
-    downloadSvgFile(ticketSvg, `ticket-${orderCode.toLowerCase()}.svg`);
-    setStatusMessage('Ticket SVG descargado correctamente.');
+    try {
+      const outcome = await shareTicketAsPng(ticketSvg, ticketPayload);
+      if (outcome === 'shared') {
+        setStatusMessage('Boleta compartida en PNG.');
+      }
+    } catch {
+      await handleDownloadPng();
+    }
+  };
+
+  const handleCopyText = async () => {
+    if (items.length === 0) return;
+    const ok = await copyTextToClipboard(formatWhatsAppOrderMessage(ticketPayload));
+    if (ok) {
+      setCopiedText(true);
+      setStatusMessage('Texto formateado copiado para WhatsApp.');
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedText(false);
+        copyTimerRef.current = null;
+      }, 2400);
+    } else {
+      setStatusMessage(
+        'No se pudo copiar automáticamente. Usa el botón de WhatsApp o descarga la boleta.',
+      );
+    }
   };
 
   const whatsAppOrderUrl = items.length > 0 ? buildWhatsAppOrderUrl(ticketPayload) : undefined;
@@ -187,7 +224,7 @@ export function CartDrawer({
               variant="cart"
               className="drawer-empty"
               title="Tu pedido está vacío"
-              description="Agrega útiles escolares, papelería o exámenes UNHEVAL para preparar tu lista y generar un ticket."
+              description="Agrega útiles escolares, papelería o exámenes UNHEVAL para preparar tu lista y generar tu boleta."
               actionLabel="Explorar catálogo"
               onAction={onClose}
             />
@@ -195,7 +232,7 @@ export function CartDrawer({
             <>
               <div className="cart-list-toolbar">
                 <span className="cart-swipe-hint">
-                  Desliza a la izquierda un artículo para archivar o eliminar
+                  Desliza a la izquierda para archivar o quitar
                 </span>
                 <button type="button" className="btn-link-danger" onClick={onClearCart}>
                   Vaciar
@@ -217,7 +254,7 @@ export function CartDrawer({
               <div className="checkout-box">
                 <div className="form-field">
                   <label htmlFor="order-customer-name" className="field-label">
-                    Tu nombre (para el ticket de recojo)
+                    Tu nombre
                   </label>
                   <input
                     id="order-customer-name"
@@ -229,34 +266,9 @@ export function CartDrawer({
                   />
                 </div>
 
-                <fieldset className="payment-fieldset">
-                  <legend className="field-label">Medio de pago</legend>
-                  <div className="payment-options">
-                    {PAYMENT_METHODS.map((method) => (
-                      <label
-                        key={method.id}
-                        className={`payment-option${paymentMethod === method.id ? ' is-selected' : ''}`}
-                      >
-                        <input
-                          type="radio"
-                          name="payment-method"
-                          value={method.id}
-                          checked={paymentMethod === method.id}
-                          onChange={() => setPaymentMethod(method.id)}
-                        />
-                        <span>
-                          <strong>{method.label}</strong>
-                          <small>{method.hint}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <p className="field-hint">{STORE_CONFIG.paymentRestrictionNote}</p>
-                </fieldset>
-
                 <div className="form-field">
                   <label htmlFor="order-notes" className="field-label">
-                    Nota adicional (opcional)
+                    Nota (opcional)
                   </label>
                   <input
                     id="order-notes"
@@ -269,41 +281,65 @@ export function CartDrawer({
                 </div>
               </div>
 
-              <details className="ticket-preview-details">
-                <summary>Vista previa del ticket ({orderCode})</summary>
-                <div className="ticket-preview-section">
-                  <div className="ticket-preview-frame">
-                    <img
-                      src={ticketPreviewSrc}
-                      alt={`Ticket visual de pedido ${orderCode} de Copias Gela`}
-                      className="ticket-preview-img"
-                    />
+              <section className="boleta-preview-card" aria-label="Vista previa de boleta">
+                <div className="boleta-preview-header">
+                  <div className="boleta-preview-title">
+                    <StoreIcon name="receipt" size={18} brand />
+                    <h3>Vista previa de boleta</h3>
                   </div>
+                  <code className="boleta-code-badge">{orderCode}</code>
+                </div>
 
-                  {statusMessage && (
-                    <p className="ticket-status" role="status">
-                      {statusMessage}
-                    </p>
-                  )}
+                <div className="ticket-preview-frame">
+                  <img
+                    src={ticketPreviewSrc}
+                    alt={`Boleta de pedido ${orderCode} de Copias Gela`}
+                    className="ticket-preview-img"
+                  />
+                </div>
 
-                  <div className="ticket-secondary-actions">
+                <p className="boleta-wa-hint">
+                  Por WhatsApp se envía esta boleta en texto formateado. Si prefieres enviar la
+                  imagen, usa las opciones de abajo.
+                </p>
+
+                {statusMessage && (
+                  <p className="ticket-status" role="status">
+                    {statusMessage}
+                  </p>
+                )}
+
+                <div className="ticket-secondary-actions">
+                  {canShareImage ? (
                     <button
                       type="button"
-                      className="button button-ghost"
+                      className="button button-ghost boleta-action-btn"
+                      onClick={handleSharePng}
+                    >
+                      <StoreIcon name="share" size={16} />
+                      <span>Compartir imagen</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button button-ghost boleta-action-btn"
                       onClick={handleDownloadPng}
                     >
-                      Descargar PNG
+                      <StoreIcon name="download" size={16} />
+                      <span>Descargar PNG</span>
                     </button>
-                    <button
-                      type="button"
-                      className="button button-ghost"
-                      onClick={handleDownloadSvg}
-                    >
-                      Descargar SVG
-                    </button>
-                  </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="button button-ghost boleta-action-btn"
+                    onClick={handleCopyText}
+                  >
+                    <StoreIcon name={copiedText ? 'check' : 'copy'} size={16} />
+                    <span>{copiedText ? 'Texto copiado' : 'Copiar texto'}</span>
+                  </button>
                 </div>
-              </details>
+              </section>
             </>
           )}
 
@@ -341,7 +377,7 @@ export function CartDrawer({
           )}
         </div>
 
-        {/* 3. Footer sticky con subtotal y checkout */}
+        {/* 3. Footer sticky con subtotal y acción principal */}
         {items.length > 0 && (
           <div className="drawer-footer">
             <div className="drawer-subtotal-row">
@@ -363,11 +399,29 @@ export function CartDrawer({
                   rel="noopener noreferrer"
                 >
                   <StoreIcon name="whatsapp" size={18} />
-                  Consultar pedido por WhatsApp
+                  Enviar boleta por WhatsApp
                 </a>
               </Magnet>
             ) : (
-              <p className="drawer-subtitle">Consulta disponibilidad y precios en mostrador.</p>
+              <>
+                <Magnet
+                  padding={80}
+                  maxOffset={8}
+                  magnetStrength={4}
+                  spring={{ stiffness: 180, damping: 16, mass: 1 }}
+                  wrapperClassName="magnet-wrap magnet-wrap-block"
+                >
+                  <button
+                    type="button"
+                    className="button button-primary drawer-checkout-btn"
+                    onClick={handleCopyText}
+                  >
+                    <StoreIcon name={copiedText ? 'check' : 'copy'} size={18} />
+                    {copiedText ? 'Boleta copiada para WhatsApp' : 'Copiar boleta para WhatsApp'}
+                  </button>
+                </Magnet>
+                <p className="drawer-subtitle">Coordina disponibilidad y recojo en mostrador.</p>
+              </>
             )}
           </div>
         )}

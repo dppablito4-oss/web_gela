@@ -15,7 +15,6 @@ import { PageTransitionOverlay, type PageTransitionPhase } from './components/Pa
 import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
-import { ScrollShowcase } from './components/ScrollShowcase';
 import { ServicesSection } from './components/ServicesSection';
 import { StatsStrip } from './components/StatsStrip';
 import { VisitSection } from './components/VisitSection';
@@ -43,7 +42,6 @@ const SECTION_IDS = [
   'inicio',
   'destacados',
   'catalogo',
-  'escaparate',
   'servicios',
   'faq',
   'visitanos',
@@ -249,11 +247,6 @@ export default function App() {
     );
     return [...prioritized, ...additional].slice(0, 8);
   }, [enrichedProducts]);
-
-  const showcaseProduct = useMemo(
-    () => enrichedProducts.find((item) => item.id === 'cuaderno-espiral-a4') ?? enrichedProducts[0],
-    [enrichedProducts],
-  );
 
   const relatedProducts = useMemo(() => {
     if (!activeProduct) return [];
@@ -777,13 +770,6 @@ export default function App() {
                 </div>
               </section>
             </div>
-
-            <ScrollShowcase
-              product={showcaseProduct}
-              theme={theme}
-              onSelectProduct={openProductDetail}
-              onAddToCart={(product) => addProductToCart(product, 1)}
-            />
 
             <StatsStrip />
 

@@ -203,124 +203,6 @@ export function ProductCarousel({
     }
   };
 
-  const content = (
-    <>
-      <div className="carousel-header">
-        <div>
-          <h2 id={headingId}>{title}</h2>
-          {subtitle && <p className="carousel-subtitle">{subtitle}</p>}
-        </div>
-
-        <div className="carousel-controls" aria-label={`Controles de ${title}`}>
-          {autoPlayIntervalMs > 0 && pageCount > 1 && (
-            <button
-              type="button"
-              className="carousel-play-btn"
-              aria-pressed={isUserPaused}
-              aria-label={
-                isUserPaused
-                  ? `Reanudar avance automático de ${title}`
-                  : `Pausar avance automático de ${title}`
-              }
-              title={isUserPaused ? 'Reanudar carrusel' : 'Pausar carrusel'}
-              onClick={() => {
-                setIsUserPaused((prev) => !prev);
-                setResetTick((prev) => prev + 1);
-              }}
-            >
-              <StoreIcon name={isUserPaused ? 'play' : 'pause'} size={17} />
-            </button>
-          )}
-
-          <div className="carousel-arrows">
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              onClick={() => scrollByDirection(-1)}
-              disabled={pageCount <= 1}
-              aria-label="Ver artículo anterior"
-            >
-              <StoreIcon name="chevronLeft" size={20} />
-            </button>
-            <button
-              type="button"
-              className="carousel-arrow-btn"
-              onClick={() => scrollByDirection(1)}
-              disabled={pageCount <= 1}
-              aria-label="Ver siguiente artículo"
-            >
-              <StoreIcon name="chevronRight" size={20} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div
-        ref={trackRef}
-        className="carousel-track"
-        role="region"
-        aria-labelledby={headingId}
-        tabIndex={0}
-        onScroll={measureCarousel}
-        onTouchStart={() => setResetTick((prev) => prev + 1)}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            scrollByDirection(1);
-          } else if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            scrollByDirection(-1);
-          }
-        }}
-      >
-        {products.map((product) => (
-          <div key={product.id} className="carousel-slide">
-            <ProductCard
-              product={product}
-              isLiked={favoriteIds.includes(product.id)}
-              onToggleLike={onToggleLike}
-              onSelectProduct={onSelectProduct}
-              onAddToCart={onAddToCart}
-            />
-          </div>
-        ))}
-      </div>
-
-      {pageCount > 1 && (
-        <div
-          className={`carousel-dots${isAutoPlaying ? ' is-autoplaying' : ''}`}
-          role="tablist"
-          aria-label={`Posiciones de ${title}`}
-          style={{ '--carousel-interval': `${autoPlayIntervalMs}ms` } as React.CSSProperties}
-        >
-          {Array.from({ length: pageCount }, (_, index) => {
-            const isCurrent = index === activeDot;
-            return (
-              <button
-                key={index}
-                type="button"
-                role="tab"
-                aria-selected={isCurrent}
-                aria-label={`Ir a posición ${index + 1} de ${pageCount}`}
-                className={`carousel-dot${isCurrent ? ' is-active' : ''}`}
-                onClick={() => scrollToDot(index)}
-              >
-                <span className="carousel-dot-pill" aria-hidden="true">
-                  {isCurrent && isAutoPlaying && (
-                    <span
-                      key={`fill-${activeDot}-${resetTick}`}
-                      className="carousel-dot-fill"
-                    />
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-
   const handleFocus = (event: React.FocusEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('.carousel-play-btn')) {
       setIsFocused(false);
@@ -328,6 +210,122 @@ export function ProductCarousel({
     }
     setIsFocused(true);
   };
+
+  const headerElement = (
+    <div className="carousel-header">
+      <div>
+        <h2 id={headingId}>{title}</h2>
+        {subtitle && <p className="carousel-subtitle">{subtitle}</p>}
+      </div>
+
+      <div className="carousel-controls" aria-label={`Controles de ${title}`}>
+        {autoPlayIntervalMs > 0 && pageCount > 1 && (
+          <button
+            type="button"
+            className="carousel-play-btn"
+            aria-pressed={isUserPaused}
+            aria-label={
+              isUserPaused
+                ? `Reanudar avance automático de ${title}`
+                : `Pausar avance automático de ${title}`
+            }
+            title={isUserPaused ? 'Reanudar carrusel' : 'Pausar carrusel'}
+            onClick={() => {
+              setIsUserPaused((prev) => !prev);
+              setResetTick((prev) => prev + 1);
+            }}
+          >
+            <StoreIcon name={isUserPaused ? 'play' : 'pause'} size={17} />
+          </button>
+        )}
+
+        <div className="carousel-arrows">
+          <button
+            type="button"
+            className="carousel-arrow-btn"
+            onClick={() => scrollByDirection(-1)}
+            disabled={pageCount <= 1}
+            aria-label="Ver artículo anterior"
+          >
+            <StoreIcon name="chevronLeft" size={20} />
+          </button>
+          <button
+            type="button"
+            className="carousel-arrow-btn"
+            onClick={() => scrollByDirection(1)}
+            disabled={pageCount <= 1}
+            aria-label="Ver siguiente artículo"
+          >
+            <StoreIcon name="chevronRight" size={20} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const trackElement = (
+    <div
+      ref={trackRef}
+      className="carousel-track"
+      role="region"
+      aria-labelledby={headingId}
+      tabIndex={0}
+      onScroll={measureCarousel}
+      onTouchStart={() => setResetTick((prev) => prev + 1)}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          scrollByDirection(1);
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          scrollByDirection(-1);
+        }
+      }}
+    >
+      {products.map((product) => (
+        <div key={product.id} className="carousel-slide">
+          <ProductCard
+            product={product}
+            isLiked={favoriteIds.includes(product.id)}
+            onToggleLike={onToggleLike}
+            onSelectProduct={onSelectProduct}
+            onAddToCart={onAddToCart}
+          />
+        </div>
+      ))}
+    </div>
+  );
+
+  const dotsElement =
+    pageCount > 1 ? (
+      <div
+        className={`carousel-dots${isAutoPlaying ? ' is-autoplaying' : ''}`}
+        role="tablist"
+        aria-label={`Posiciones de ${title}`}
+        style={{ '--carousel-interval': `${autoPlayIntervalMs}ms` } as React.CSSProperties}
+      >
+        {Array.from({ length: pageCount }, (_, index) => {
+          const isCurrent = index === activeDot;
+          return (
+            <button
+              key={index}
+              type="button"
+              role="tab"
+              aria-selected={isCurrent}
+              aria-label={`Ir a posición ${index + 1} de ${pageCount}`}
+              className={`carousel-dot${isCurrent ? ' is-active' : ''}`}
+              onClick={() => scrollToDot(index)}
+            >
+              <span className="carousel-dot-pill" aria-hidden="true">
+                {isCurrent && isAutoPlaying && (
+                  <span key={`fill-${activeDot}-${resetTick}`} className="carousel-dot-fill" />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
 
   if (embedded) {
     return (
@@ -341,7 +339,9 @@ export function ProductCarousel({
         onFocus={handleFocus}
         onBlur={handleBlur}
       >
-        {content}
+        {headerElement}
+        {trackElement}
+        {dotsElement}
       </section>
     );
   }
@@ -350,14 +350,16 @@ export function ProductCarousel({
     <section
       id={id}
       ref={sectionRef}
-      className={`carousel-band${sectionClassName ? ` ${sectionClassName}` : ''}`}
+      className={`carousel-band carousel-band-fullbleed${sectionClassName ? ` ${sectionClassName}` : ''}`}
       aria-labelledby={headingId}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
-      <div className="container">{content}</div>
+      <div className="container">{headerElement}</div>
+      {trackElement}
+      {dotsElement && <div className="container">{dotsElement}</div>}
     </section>
   );
 }

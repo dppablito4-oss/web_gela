@@ -36,11 +36,11 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
             </li>
             <li>
               <div>
-                <strong>Genera tu ticket</strong>
+                <strong>Revisa tu boleta</strong>
                 <p>
                   {generalWhatsAppUrl
-                    ? 'Envía tu consulta por WhatsApp y espera la confirmación de la tienda.'
-                    : 'Guarda tu lista y consulta la disponibilidad en mostrador.'}
+                    ? 'Envía tu boleta formateada por WhatsApp y espera la confirmación de la tienda.'
+                    : 'Guarda tu boleta y consulta la disponibilidad en mostrador.'}
                 </p>
               </div>
             </li>

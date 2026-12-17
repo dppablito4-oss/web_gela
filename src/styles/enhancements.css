@@ -3094,7 +3094,7 @@
 
   .carousel-band-mini-pdp .carousel-slide {
     flex: 0 0 calc((100% - (8px * (var(--carousel-cols) - 1))) / var(--carousel-cols));
-    min-width: 272px;
+    min-width: min(272px, 88vw);
     max-width: 324px;
   }
 

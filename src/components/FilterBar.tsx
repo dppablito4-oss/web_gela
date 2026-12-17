@@ -1,26 +1,27 @@
-import type { PriceRangeId, SortOption } from '../types/product';
+import type { SortOption } from '../types/product';
+import { StoreIcon } from './StoreIcon';
 
 interface FilterBarProps {
-  priceRange: PriceRangeId;
   sortBy: SortOption;
   resultsCount: number;
   searchQuery: string;
   activeCategoryLabel?: string;
+  activeFacetCount: number;
   hasFilters: boolean;
-  onPriceRangeChange: (value: PriceRangeId) => void;
   onSortByChange: (value: SortOption) => void;
+  onOpenMobileFilters: () => void;
   onReset: () => void;
 }
 
 export function FilterBar({
-  priceRange,
   sortBy,
   resultsCount,
   searchQuery,
   activeCategoryLabel,
+  activeFacetCount,
   hasFilters,
-  onPriceRangeChange,
   onSortByChange,
+  onOpenMobileFilters,
   onReset,
 }: FilterBarProps) {
   const countLabel = resultsCount === 1 ? '1 artículo' : `${resultsCount} artículos`;
@@ -35,19 +36,14 @@ export function FilterBar({
       </p>
 
       <div className="catalog-controls">
-        <div className="catalog-field">
-          <label htmlFor="catalog-price">Precio</label>
-          <select
-            id="catalog-price"
-            value={priceRange}
-            onChange={(event) => onPriceRangeChange(event.currentTarget.value as PriceRangeId)}
-          >
-            <option value="all">Cualquier precio</option>
-            <option value="under-10">Menos de S/ 10</option>
-            <option value="10-to-25">De S/ 10 a S/ 25</option>
-            <option value="over-25">Más de S/ 25</option>
-          </select>
-        </div>
+        <button
+          type="button"
+          className="button button-quiet catalog-mobile-filters-btn"
+          onClick={onOpenMobileFilters}
+        >
+          <StoreIcon name="sliders" size={15} />
+          <span>Filtros{activeFacetCount > 0 ? ` (${activeFacetCount})` : ''}</span>
+        </button>
 
         <div className="catalog-field">
           <label htmlFor="catalog-sort">Ordenar</label>
@@ -65,7 +61,7 @@ export function FilterBar({
 
         {hasFilters && (
           <button className="button button-quiet" type="button" onClick={onReset}>
-            Limpiar filtros
+            Limpiar
           </button>
         )}
       </div>

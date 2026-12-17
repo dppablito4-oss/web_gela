@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { Product } from '../types/product';
+import { LikeButton } from './LikeButton';
 import { ProductImage } from './ProductImage';
 import { ProductPrice } from './ProductPrice';
 import { RatingStars } from './RatingStars';
@@ -8,11 +9,19 @@ import { StoreIcon } from './StoreIcon';
 
 interface ProductCardProps {
   product: Product;
+  isLiked?: boolean;
+  onToggleLike?: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
 }
 
-export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCardProps) {
+export function ProductCard({
+  product,
+  isLiked = false,
+  onToggleLike,
+  onSelectProduct,
+  onAddToCart,
+}: ProductCardProps) {
   const [justAdded, setJustAdded] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -26,8 +35,10 @@ export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCa
 
   const hasDiscount =
     product.previousPrice !== undefined && product.previousPrice > product.price;
+  const soldOut = !product.inStock;
 
   const handleQuickAdd = () => {
+    if (soldOut) return;
     onAddToCart(product);
     setJustAdded(true);
     if (timerRef.current !== null) {
@@ -37,7 +48,7 @@ export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCa
   };
 
   return (
-    <article className="product-card">
+    <article className={`product-card${soldOut ? ' is-soldout' : ''}`}>
       <div className="product-photo">
         <ProductImage
           src={product.image}
@@ -54,7 +65,32 @@ export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCa
             className="product-image product-image-hover"
           />
         )}
-        {hasDiscount && <span className="product-sale-tag">Oferta</span>}
+
+        <div className="product-badges">
+          {soldOut ? (
+            <span className="status-badge status-badge-soldout">Agotado</span>
+          ) : (
+            <>
+              {product.isNew && (
+                <span className="status-badge status-badge-new">Nuevo</span>
+              )}
+              {hasDiscount && (
+                <span className="status-badge status-badge-sale">Oferta</span>
+              )}
+            </>
+          )}
+        </div>
+
+        {onToggleLike && (
+          <div className="product-like-slot">
+            <LikeButton
+              productName={product.name}
+              isLiked={isLiked}
+              onToggle={() => onToggleLike(product.id)}
+              size="card"
+            />
+          </div>
+        )}
       </div>
 
       <div className="product-info">
@@ -81,10 +117,21 @@ export function ProductCard({ product, onSelectProduct, onAddToCart }: ProductCa
             type="button"
             className={`product-add-btn${justAdded ? ' is-added' : ''}`}
             onClick={handleQuickAdd}
-            aria-label={`Agregar ${product.name} al pedido`}
+            disabled={soldOut}
+            aria-label={
+              soldOut
+                ? `${product.name} agotado temporalmente`
+                : `Agregar ${product.name} al pedido`
+            }
           >
-            <StoreIcon name={justAdded ? 'check' : 'plus'} size={15} />
-            <span>{justAdded ? 'Agregado' : 'Agregar'}</span>
+            {soldOut ? (
+              <span>Agotado</span>
+            ) : (
+              <>
+                <StoreIcon name={justAdded ? 'check' : 'plus'} size={15} />
+                <span>{justAdded ? 'Agregado' : 'Agregar'}</span>
+              </>
+            )}
           </button>
         </div>
       </div>

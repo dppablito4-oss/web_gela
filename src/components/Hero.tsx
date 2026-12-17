@@ -71,11 +71,15 @@ export function Hero({ theme }: HeroProps) {
           tag="h1"
           className="hero-heading"
           text="Útiles, copias y exámenes UNHEVAL en un solo lugar."
-          splitType="words, chars"
+          splitType="words"
+          mask={true}
           effect="rise"
+          from={{ yPercent: 115, opacity: 0 }}
+          to={{ yPercent: 0, opacity: 1 }}
           trigger="load"
-          delay={22}
-          duration={0.62}
+          delay={60}
+          duration={0.68}
+          ease="power3.out"
           textAlign="center"
         />
 

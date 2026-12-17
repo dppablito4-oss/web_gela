@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
-import type { Product, ProductReview } from '../types/product';
+import type { CategoryId, ColorVariant, Product, ProductReview } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
-import { ProductGrid } from './ProductGrid';
+import { LikeButton } from './LikeButton';
+import { ProductCarousel } from './ProductCarousel';
 import { ProductImage } from './ProductImage';
 import { RatingStars } from './RatingStars';
 import Magnet from './reactbits/Magnet';
@@ -11,9 +12,20 @@ import { StoreIcon } from './StoreIcon';
 interface ProductDetailPageProps {
   product: Product;
   relatedProducts: Product[];
+  favoriteIds: string[];
+  isCartOpen: boolean;
+  onToggleLike: (productId: string) => void;
   onBack: () => void;
+  onGoHome: () => void;
+  onSelectCategory: (category: CategoryId) => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (product: Product, quantity: number, selectedSizeLabel?: string, priceOverride?: number) => void;
+  onAddToCart: (
+    product: Product,
+    quantity: number,
+    selectedSizeLabel?: string,
+    priceOverride?: number,
+    selectedColor?: ColorVariant,
+  ) => void;
   onQuickAddRelated: (product: Product) => void;
   onOpenCart: () => void;
   onAddReview: (productId: string, review: Omit<ProductReview, 'id' | 'date'>) => void;
@@ -22,7 +34,12 @@ interface ProductDetailPageProps {
 export function ProductDetailPage({
   product,
   relatedProducts,
+  favoriteIds,
+  isCartOpen,
+  onToggleLike,
   onBack,
+  onGoHome,
+  onSelectCategory,
   onSelectProduct,
   onAddToCart,
   onQuickAddRelated,
@@ -45,12 +62,14 @@ export function ProductDetailPage({
     [product],
   );
 
+  const colorOptions = useMemo(() => product.colorVariants ?? [], [product]);
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSizeId, setSelectedSizeId] = useState(sizeOptions[0].id);
+  const [selectedColorId, setSelectedColorId] = useState<string>(colorOptions[0]?.id ?? '');
   const [quantity, setQuantity] = useState(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
 
-  // Estado del formulario de reseñas
   const [reviewAuthor, setReviewAuthor] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
@@ -60,27 +79,39 @@ export function ProductDetailPage({
   useEffect(() => {
     setActiveImageIndex(0);
     setSelectedSizeId(sizeOptions[0].id);
+    setSelectedColorId(colorOptions[0]?.id ?? '');
     setQuantity(1);
     setAddedFeedback(false);
     setReviewError('');
     setReviewSuccess(false);
-  }, [product.id, sizeOptions]);
+  }, [product.id, sizeOptions, colorOptions]);
 
   const activeSize =
     sizeOptions.find((option) => option.id === selectedSizeId) ?? sizeOptions[0];
+  const activeColor = colorOptions.find((c) => c.id === selectedColorId);
   const unitPrice = Math.max(0.5, product.price + (activeSize.priceDelta ?? 0));
   const previousPrice =
     product.previousPrice !== undefined
       ? Math.max(unitPrice, product.previousPrice + (activeSize.priceDelta ?? 0))
       : undefined;
   const onSale = previousPrice !== undefined && previousPrice > unitPrice;
+  const soldOut = !product.inStock;
+  const isLiked = favoriteIds.includes(product.id);
+
+  const visibleSpecs = useMemo(() => {
+    if (!product.sizeOptions?.length) return product.specs;
+    return product.specs.filter(
+      (spec) => spec.label !== 'Formato' && spec.label !== 'Contenido',
+    );
+  }, [product.sizeOptions, product.specs]);
 
   const activePhoto = gallery[activeImageIndex] ?? gallery[0];
   const reviews = product.reviews ?? [];
   const category = CATEGORY_MAP[product.category];
 
   const handleAdd = () => {
-    onAddToCart(product, quantity, activeSize.label, unitPrice);
+    if (soldOut) return;
+    onAddToCart(product, quantity, activeSize.label, unitPrice, activeColor);
     setAddedFeedback(true);
   };
 
@@ -114,16 +145,6 @@ export function ProductDetailPage({
             <StoreIcon name="arrow" size={16} />
             <span>Volver al catálogo</span>
           </button>
-
-          <nav className="pdp-breadcrumb" aria-label="Ruta del producto">
-            <a href="#catalogo" onClick={(e) => { e.preventDefault(); onBack(); }}>
-              Catálogo
-            </a>
-            <span aria-hidden="true">/</span>
-            <span>{category.label}</span>
-            <span aria-hidden="true">/</span>
-            <strong aria-current="page">{product.name}</strong>
-          </nav>
         </div>
 
         <section className="pdp-grid" aria-labelledby="pdp-title">
@@ -149,7 +170,7 @@ export function ProductDetailPage({
               ))}
             </div>
 
-            <div className="pdp-main-stage">
+            <div className={`pdp-main-stage${soldOut ? ' is-soldout' : ''}`}>
               <ProductImage
                 src={activePhoto.src}
                 alt={activePhoto.alt}
@@ -157,13 +178,51 @@ export function ProductDetailPage({
                 className="pdp-main-image"
                 eager
               />
-              {onSale && <span className="product-sale-tag">Oferta</span>}
+              <div className="product-badges">
+                {soldOut ? (
+                  <span className="status-badge status-badge-soldout">Agotado</span>
+                ) : (
+                  <>
+                    {product.isNew && (
+                      <span className="status-badge status-badge-new">Nuevo</span>
+                    )}
+                    {onSale && <span className="status-badge status-badge-sale">Oferta</span>}
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Derecha: título, precio, selector de tamaño, agregar al pedido y reseñas */}
+          {/* Derecha: breadcrumbs, título, precio, selector, favoritos y reseñas */}
           <div className="pdp-summary">
-            <p className="pdp-category">{category.label}</p>
+            <nav className="pdp-breadcrumb" aria-label="Ruta del producto">
+              <a
+                href="#inicio"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onGoHome();
+                }}
+              >
+                Inicio
+              </a>
+              <span className="pdp-breadcrumb-sep" aria-hidden="true">
+                /
+              </span>
+              <a
+                href="#catalogo"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectCategory(product.category);
+                }}
+              >
+                {category.label}
+              </a>
+              <span className="pdp-breadcrumb-sep" aria-hidden="true">
+                /
+              </span>
+              <strong aria-current="page">{product.name}</strong>
+            </nav>
+
             <h1 id="pdp-title" className="pdp-title">
               {product.name}
             </h1>
@@ -177,6 +236,12 @@ export function ProductDetailPage({
               <a href="#pdp-reviews" className="pdp-reviews-anchor">
                 Ver reseñas
               </a>
+              <LikeButton
+                productName={product.name}
+                isLiked={isLiked}
+                onToggle={() => onToggleLike(product.id)}
+                size="pdp"
+              />
             </div>
 
             <div className={`pdp-price-block${onSale ? ' product-on-sale' : ''}`}>
@@ -231,6 +296,44 @@ export function ProductDetailPage({
               </div>
             </fieldset>
 
+            {colorOptions.length > 0 && (
+              <div className="pdp-color-block">
+                <span className="field-label">
+                  Color{activeColor ? `: ${activeColor.name}` : ''}
+                </span>
+                <div className="pdp-color-swatches" role="group" aria-label="Color del artículo">
+                  {colorOptions.map((color) => {
+                    const selected = color.id === activeColor?.id;
+                    const light = ['blanco', 'amarillo', 'celeste'].includes(color.id);
+                    return (
+                      <button
+                        key={color.id}
+                        type="button"
+                        className={`facet-swatch-btn${selected ? ' is-selected' : ''}`}
+                        aria-pressed={selected}
+                        aria-label={`Color ${color.name}`}
+                        title={color.name}
+                        onClick={() => {
+                          setSelectedColorId(color.id);
+                          setAddedFeedback(false);
+                        }}
+                      >
+                        <span
+                          className="facet-swatch-circle"
+                          style={{
+                            backgroundColor: color.hex,
+                            color: light ? '#0b0b0c' : '#ffffff',
+                          }}
+                        >
+                          {selected && <StoreIcon name="check" size={14} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Stepper + Botón magnético Agregar al pedido */}
             <div className="pdp-buy-row">
               <div className="qty-stepper" aria-label={`Cantidad de ${product.name}`}>
@@ -239,7 +342,7 @@ export function ProductDetailPage({
                   className="qty-btn"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Disminuir cantidad"
-                  disabled={quantity <= 1}
+                  disabled={quantity <= 1 || soldOut}
                 >
                   <StoreIcon name="minus" size={16} />
                 </button>
@@ -251,6 +354,7 @@ export function ProductDetailPage({
                   className="qty-btn"
                   onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                   aria-label="Aumentar cantidad"
+                  disabled={soldOut}
                 >
                   <StoreIcon name="plus" size={16} />
                 </button>
@@ -267,8 +371,11 @@ export function ProductDetailPage({
                   type="button"
                   className="button button-primary pdp-add-btn"
                   onClick={handleAdd}
+                  disabled={soldOut}
                 >
-                  Agregar al pedido · {formatPrice(unitPrice * quantity)}
+                  {soldOut
+                    ? 'Agotado temporalmente'
+                    : `Agregar al pedido · ${formatPrice(unitPrice * quantity)}`}
                 </button>
               </Magnet>
             </div>
@@ -276,7 +383,8 @@ export function ProductDetailPage({
             {addedFeedback && (
               <div className="modal-added-bar" role="status">
                 <span>
-                  Se {quantity === 1 ? 'agregó 1 unidad' : `agregaron ${quantity} unidades`} ({activeSize.label}) a tu pedido.
+                  Se {quantity === 1 ? 'agregó 1 unidad' : `agregaron ${quantity} unidades`} (
+                  {activeSize.label}) a tu pedido.
                 </span>
                 <button type="button" className="button button-quiet" onClick={onOpenCart}>
                   Ver pedido
@@ -289,7 +397,13 @@ export function ProductDetailPage({
                 <dt>{product.sizeLabel || 'Presentación'}</dt>
                 <dd>{activeSize.label}</dd>
               </div>
-              {product.specs.map((spec) => (
+              {activeSize.detail && (
+                <div>
+                  <dt>Detalle de variante</dt>
+                  <dd>{activeSize.detail}</dd>
+                </div>
+              )}
+              {visibleSpecs.map((spec) => (
                 <div key={spec.label}>
                   <dt>{spec.label}</dt>
                   <dd>{spec.value}</dd>
@@ -397,16 +511,45 @@ export function ProductDetailPage({
         </section>
 
         {relatedProducts.length > 0 && (
-          <section className="pdp-related" aria-labelledby="pdp-related-heading">
-            <h2 id="pdp-related-heading">También te puede interesar</h2>
-            <ProductGrid
-              products={relatedProducts}
-              onSelectProduct={onSelectProduct}
-              onAddToCart={onQuickAddRelated}
-            />
-          </section>
+          <ProductCarousel
+            embedded
+            sectionClassName="pdp-related"
+            headingId="pdp-related-heading"
+            title="También te puede interesar"
+            subtitle="Productos complementarios recomendados para tu lista de estudios."
+            products={relatedProducts}
+            favoriteIds={favoriteIds}
+            onToggleLike={onToggleLike}
+            onSelectProduct={onSelectProduct}
+            onAddToCart={onQuickAddRelated}
+          />
         )}
       </div>
+
+      {/* Barra fija inferior en móvil para agregar rápido al pedido */}
+      {!isCartOpen && (
+        <div className="pdp-sticky-bar" role="region" aria-label="Compra rápida del producto">
+          <img
+            src={product.image}
+            alt=""
+            className="pdp-sticky-thumb"
+            width={44}
+            height={44}
+          />
+          <div className="pdp-sticky-meta">
+            <strong>{product.name}</strong>
+            <span>{formatPrice(unitPrice * quantity)}</span>
+          </div>
+          <button
+            type="button"
+            className="button button-primary pdp-sticky-btn"
+            onClick={handleAdd}
+            disabled={soldOut}
+          >
+            {soldOut ? 'Agotado' : 'Agregar'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

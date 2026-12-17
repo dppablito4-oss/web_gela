@@ -73,11 +73,13 @@ export interface Product {
   reviewCount?: number;
   reviews?: ProductReview[];
   inStock: boolean;
+  isNew?: boolean;
   featured?: boolean;
   badge?: string;
   specs: ProductSpec[];
   tags: string[];
   colorVariants?: ColorVariant[];
+  sizeFacets?: string[];
   optionVariants?: OptionVariant[];
   optionLabel?: string;
 }
@@ -105,6 +107,11 @@ export interface FilterState {
   category: CategoryId | 'all';
   priceRange: PriceRangeId;
   onlyInStock: boolean;
+  onlyFavorites: boolean;
+  onlyNew: boolean;
+  selectedSizes: string[];
+  selectedColors: string[];
+  maxPrice: number;
   sortBy: SortOption;
 }
 

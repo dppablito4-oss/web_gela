@@ -7,30 +7,40 @@ import {
   createOrderCode,
   downloadSvgFile,
   downloadTicketAsPng,
-  formatItemVariantSummary,
   generateOrderTicketSvg,
   getCartTotal,
 } from '../utils/ticketSvg';
+import { EmptyState } from './EmptyState';
 import Magnet from './reactbits/Magnet';
 import { StoreIcon } from './StoreIcon';
+import { SwipeableCartItem } from './SwipeableCartItem';
 
 interface CartDrawerProps {
   isOpen: boolean;
   items: CartItem[];
+  archivedItems: CartItem[];
   onClose: () => void;
   onUpdateQuantity: (key: string, quantity: number) => void;
+  onArchiveItem: (key: string) => void;
+  onRestoreArchivedItem: (key: string) => void;
+  onRemoveArchivedItem: (key: string) => void;
   onRemoveItem: (key: string) => void;
   onClearCart: () => void;
 }
 
+const FREE_SHIPPING_THRESHOLD = 50;
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 export function CartDrawer({
   isOpen,
   items,
+  archivedItems,
   onClose,
   onUpdateQuantity,
+  onArchiveItem,
+  onRestoreArchivedItem,
+  onRemoveArchivedItem,
   onRemoveItem,
   onClearCart,
 }: CartDrawerProps) {
@@ -93,6 +103,10 @@ export function CartDrawer({
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items],
   );
+
+  const shippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - total);
+  const shippingProgress = Math.min(100, (total / FREE_SHIPPING_THRESHOLD) * 100);
+  const freeShippingUnlocked = total >= FREE_SHIPPING_THRESHOLD && total > 0;
 
   const ticketPayload = useMemo(
     () => ({
@@ -159,6 +173,7 @@ export function CartDrawer({
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
       >
+        {/* 1. Header fijo */}
         <div className="drawer-header">
           <div>
             <h2 id="cart-drawer-title" className="drawer-title">
@@ -177,85 +192,66 @@ export function CartDrawer({
           </button>
         </div>
 
+        {/* 2. Contenido scrollable */}
         <div className="drawer-body">
-          {items.length === 0 ? (
-            <div className="empty-state drawer-empty">
-              <h3>Tu pedido está vacío</h3>
-              <p>
-                Agrega útiles, cuadernos, papel bond o exámenes UNHEVAL para generar tu ticket
-                visual y enviarlo por WhatsApp.
-              </p>
-              <button type="button" className="button button-primary" onClick={onClose}>
-                Explorar catálogo
-              </button>
+          {/* Barra de progreso de envío gratis local */}
+          <div className={`shipping-progress-card${freeShippingUnlocked ? ' is-unlocked' : ''}`}>
+            <div className="shipping-progress-head">
+              <StoreIcon name="truck" size={17} />
+              <span>
+                {items.length === 0
+                  ? `Envío gratis local desde ${formatPrice(FREE_SHIPPING_THRESHOLD)} (recojo en tienda siempre gratis)`
+                  : freeShippingUnlocked
+                    ? '¡Desbloqueaste envío gratis en Huánuco!'
+                    : `Te faltan ${formatPrice(shippingRemaining)} para envío gratis local`}
+              </span>
             </div>
+            <div
+              className="shipping-progress-track"
+              role="progressbar"
+              aria-label="Progreso hacia envío gratis"
+              aria-valuenow={Math.round(shippingProgress)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="shipping-progress-fill"
+                style={{ width: `${shippingProgress}%` }}
+              />
+            </div>
+          </div>
+
+          {items.length === 0 ? (
+            <EmptyState
+              variant="cart"
+              className="drawer-empty"
+              title="Tu pedido está vacío"
+              description="Agrega útiles escolares, papelería o exámenes UNHEVAL para generar tu ticket visual y coordinar por WhatsApp."
+              actionLabel="Explorar catálogo"
+              onAction={onClose}
+            />
           ) : (
             <>
-              <ul className="cart-items-list">
-                {items.map((item) => {
-                  const variantSummary = formatItemVariantSummary(item);
-                  return (
-                    <li key={item.key} className="cart-item">
-                      <div className="cart-item-info">
-                        <div className="cart-item-title">{item.name}</div>
-                        {variantSummary && (
-                          <div className="cart-item-variant">
-                            {item.selectedColor && (
-                              <span
-                                className="inline-swatch"
-                                style={{ backgroundColor: item.selectedColor.hex }}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span>{variantSummary}</span>
-                          </div>
-                        )}
-                        <div className="cart-item-price">
-                          {formatPrice(item.unitPrice)} × {item.quantity} ={' '}
-                          <strong>{formatPrice(item.unitPrice * item.quantity)}</strong>
-                        </div>
-                      </div>
-
-                      <div className="cart-item-actions">
-                        <div className="qty-stepper" aria-label={`Cantidad de ${item.name}`}>
-                          <button
-                            type="button"
-                            className="qty-btn"
-                            onClick={() => onUpdateQuantity(item.key, item.quantity - 1)}
-                            aria-label={`Disminuir cantidad de ${item.name}`}
-                          >
-                            <StoreIcon name="minus" size={15} />
-                          </button>
-                          <span className="qty-value">{item.quantity}</span>
-                          <button
-                            type="button"
-                            className="qty-btn"
-                            onClick={() => onUpdateQuantity(item.key, item.quantity + 1)}
-                            aria-label={`Aumentar cantidad de ${item.name}`}
-                          >
-                            <StoreIcon name="plus" size={15} />
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="btn-link-danger"
-                          onClick={() => onRemoveItem(item.key)}
-                          aria-label={`Quitar ${item.name} del pedido`}
-                        >
-                          <StoreIcon name="trash" size={14} />
-                          <span>Quitar</span>
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="cart-total-row">
-                <span>Total estimado</span>
-                <strong>{formatPrice(total)}</strong>
+              <div className="cart-list-toolbar">
+                <span className="cart-swipe-hint">
+                  Desliza a la izquierda un artículo para archivar o eliminar
+                </span>
+                <button type="button" className="btn-link-danger" onClick={onClearCart}>
+                  Vaciar
+                </button>
               </div>
+
+              <ul className="cart-items-list">
+                {items.map((item) => (
+                  <SwipeableCartItem
+                    key={item.key}
+                    item={item}
+                    onUpdateQuantity={onUpdateQuantity}
+                    onArchiveItem={onArchiveItem}
+                    onRemoveItem={onRemoveItem}
+                  />
+                ))}
+              </ul>
 
               <div className="checkout-box">
                 <div className="form-field">
@@ -310,59 +306,32 @@ export function CartDrawer({
                     placeholder="Ej. Paso a recoger a las 4:00 p. m."
                   />
                 </div>
-
-                <div className="pickup-card">
-                  <strong>Recojo en tienda:</strong> {STORE_CONFIG.pickupAddress}
-                </div>
               </div>
 
-              <div className="ticket-preview-section">
-                <div className="ticket-preview-header">
-                  <h3>Vista previa del ticket ({orderCode})</h3>
-                  <button type="button" className="btn-link-danger" onClick={onClearCart}>
-                    Vaciar pedido
-                  </button>
-                </div>
+              <details className="ticket-preview-details">
+                <summary>Vista previa del ticket ({orderCode})</summary>
+                <div className="ticket-preview-section">
+                  <div className="ticket-preview-frame">
+                    <img
+                      src={ticketPreviewSrc}
+                      alt={`Ticket visual de pedido ${orderCode} de Copias Gela`}
+                      className="ticket-preview-img"
+                    />
+                  </div>
 
-                <div className="ticket-preview-frame">
-                  <img
-                    src={ticketPreviewSrc}
-                    alt={`Ticket visual de pedido ${orderCode} de Copias Gela`}
-                    className="ticket-preview-img"
-                  />
-                </div>
+                  {statusMessage && (
+                    <p className="ticket-status" role="status">
+                      {statusMessage}
+                    </p>
+                  )}
 
-                {statusMessage && (
-                  <p className="ticket-status" role="status">
-                    {statusMessage}
-                  </p>
-                )}
-
-                <div className="ticket-actions">
-                  <Magnet
-                    padding={80}
-                    maxOffset={10}
-                    magnetStrength={4}
-                    spring={{ stiffness: 180, damping: 16, mass: 1 }}
-                    wrapperClassName="magnet-wrap magnet-wrap-block"
-                  >
-                    <button
-                      type="button"
-                      className="button button-primary"
-                      style={{ width: '100%' }}
-                      onClick={handleSendWhatsApp}
-                    >
-                      <StoreIcon name="whatsapp" size={18} />
-                      <span>Descargar ticket y enviar por WhatsApp</span>
-                    </button>
-                  </Magnet>
                   <div className="ticket-secondary-actions">
                     <button
                       type="button"
                       className="button button-quiet"
                       onClick={handleDownloadPng}
                     >
-                      Solo descargar PNG
+                      Descargar PNG
                     </button>
                     <button
                       type="button"
@@ -373,10 +342,69 @@ export function CartDrawer({
                     </button>
                   </div>
                 </div>
-              </div>
+              </details>
             </>
           )}
+
+          {archivedItems.length > 0 && (
+            <section className="archived-items-box" aria-label="Artículos archivados">
+              <h3>Archivados para después ({archivedItems.length})</h3>
+              <ul className="archived-items-list">
+                {archivedItems.map((item) => (
+                  <li key={item.key} className="archived-item-row">
+                    <div className="archived-item-meta">
+                      <strong>{item.name}</strong>
+                      <span>{formatPrice(item.unitPrice)}</span>
+                    </div>
+                    <div className="archived-item-actions">
+                      <button
+                        type="button"
+                        className="archived-restore-btn"
+                        onClick={() => onRestoreArchivedItem(item.key)}
+                      >
+                        Devolver
+                      </button>
+                      <button
+                        type="button"
+                        className="archived-delete-btn"
+                        onClick={() => onRemoveArchivedItem(item.key)}
+                        aria-label={`Eliminar definitivamente ${item.name}`}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
+
+        {/* 3. Footer sticky con subtotal y checkout */}
+        {items.length > 0 && (
+          <div className="drawer-footer">
+            <div className="drawer-subtotal-row">
+              <span>Subtotal estimado</span>
+              <strong>{formatPrice(total)}</strong>
+            </div>
+            <Magnet
+              padding={80}
+              maxOffset={8}
+              magnetStrength={4}
+              spring={{ stiffness: 180, damping: 16, mass: 1 }}
+              wrapperClassName="magnet-wrap magnet-wrap-block"
+            >
+              <button
+                type="button"
+                className="button button-primary drawer-checkout-btn"
+                onClick={handleSendWhatsApp}
+              >
+                <StoreIcon name="whatsapp" size={18} />
+                <span>Finalizar por WhatsApp · {formatPrice(total)}</span>
+              </button>
+            </Magnet>
+          </div>
+        )}
       </div>
     </div>
   );

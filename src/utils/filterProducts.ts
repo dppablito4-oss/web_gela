@@ -1,7 +1,7 @@
 import { CATEGORY_MAP } from '../data/categories';
 import type { FilterState, PriceRangeId, Product } from '../types/product';
 
-function normalizeText(value: string): string {
+export function normalizeText(value: string): string {
   return value
     .toLowerCase()
     .normalize('NFD')
@@ -23,7 +23,11 @@ function matchesPriceRange(price: number, range: PriceRangeId): boolean {
   }
 }
 
-export function filterAndSortProducts(products: Product[], filters: FilterState): Product[] {
+export function filterAndSortProducts(
+  products: Product[],
+  filters: FilterState,
+  favoriteIds: string[] = [],
+): Product[] {
   const normalizedQuery = normalizeText(filters.search);
 
   const filtered = products.filter((product) => {
@@ -35,8 +39,38 @@ export function filterAndSortProducts(products: Product[], filters: FilterState)
       return false;
     }
 
+    if (filters.onlyNew && !product.isNew) {
+      return false;
+    }
+
+    if (filters.onlyFavorites && !favoriteIds.includes(product.id)) {
+      return false;
+    }
+
     if (!matchesPriceRange(product.price, filters.priceRange)) {
       return false;
+    }
+
+    if (filters.maxPrice > 0 && product.price > filters.maxPrice) {
+      return false;
+    }
+
+    if (filters.selectedSizes.length > 0) {
+      const productSizes = product.sizeFacets ?? [];
+      const matchesSize = filters.selectedSizes.some((size) => productSizes.includes(size));
+      if (!matchesSize) {
+        return false;
+      }
+    }
+
+    if (filters.selectedColors.length > 0) {
+      const productColors = product.colorVariants ?? [];
+      const matchesColor = filters.selectedColors.some((colorId) =>
+        productColors.some((variant) => variant.id === colorId),
+      );
+      if (!matchesColor) {
+        return false;
+      }
     }
 
     if (normalizedQuery.length > 0) {

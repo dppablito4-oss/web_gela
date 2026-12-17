@@ -3,17 +3,27 @@ import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
   products: Product[];
+  favoriteIds: string[];
+  onToggleLike: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
 }
 
-export function ProductGrid({ products, onSelectProduct, onAddToCart }: ProductGridProps) {
+export function ProductGrid({
+  products,
+  favoriteIds,
+  onToggleLike,
+  onSelectProduct,
+  onAddToCart,
+}: ProductGridProps) {
   return (
     <ul className="product-grid">
       {products.map((product) => (
         <li key={product.id}>
           <ProductCard
             product={product}
+            isLiked={favoriteIds.includes(product.id)}
+            onToggleLike={onToggleLike}
             onSelectProduct={onSelectProduct}
             onAddToCart={onAddToCart}
           />

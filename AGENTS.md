@@ -15,14 +15,16 @@ npm run dev
 - `npm run build` comprueba TypeScript y genera la compilación de producción.
 - `npm run preview` sirve el resultado local de `npm run build`.
 
-El catálogo de muestra funciona sin variables de entorno. Para trabajar con las integraciones, consulta [`.env.example`](.env.example) y configura los valores en `.env.local`. El cliente de Supabase requiere `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. El flujo de pedidos lee `VITE_WHATSAPP_NUMBER` desde [`src/config/store.ts`](src/config/store.ts).
+El catálogo de muestra funciona sin variables de entorno. Para probar las integraciones, consulta [`.env.example`](.env.example) y configura los valores en `.env.local`. El cliente de Supabase requiere `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Los enlaces de consulta y pedido por WhatsApp se habilitan con `VITE_WHATSAPP_NUMBER` según [`src/config/store.ts`](src/config/store.ts).
+
+GitHub Actions compila los pull requests hacia `main` y publica desde `main` en GitHub Pages. Los pasos y las variables de despliegue están en el [README](README.md#publicar-en-github-pages).
 
 ## Cómo está organizado
 
 | Área | Ubicación | Responsabilidad |
 | --- | --- | --- |
 | Entrada y composición | [`index.html`](index.html), [`src/main.tsx`](src/main.tsx), [`src/App.tsx`](src/App.tsx) | Metadatos, arranque de React, secciones públicas y estado de filtros y ficha de producto. |
-| Interfaz | [`src/components/`](src/components/) | Portada, navegación, tarjetas, ficha, filtros y pie de página. El directorio también contiene los componentes de carrito, servicios y CMS pendientes de conectar. |
+| Interfaz | [`src/components/`](src/components/) | Portada, navegación, tarjetas, ficha, filtros, carrito, servicios y pie de página. También contiene el componente de CMS pendiente de conectar. |
 | Catálogo visible y marca | [`src/data/demoCatalog.ts`](src/data/demoCatalog.ts), [`src/data/categories.ts`](src/data/categories.ts), [`src/data/storefront.ts`](src/data/storefront.ts) | Productos y precios referenciales, categorías, nombre visible, ciudad y categorías destacadas. |
 | Modelo y reglas del catálogo | [`src/types/product.ts`](src/types/product.ts), [`src/utils/filterProducts.ts`](src/utils/filterProducts.ts), [`src/utils/formatPrice.ts`](src/utils/formatPrice.ts) | Tipos compartidos, búsqueda sin distinción de tildes, filtros, orden y formato de precios en soles. |
 | Identidad visual y tema | [`src/styles/tokens.css`](src/styles/tokens.css), [`src/styles/global.css`](src/styles/global.css), [`src/hooks/useTheme.ts`](src/hooks/useTheme.ts), [`public/`](public/) | Colores y superficies de ambos temas, estilos adaptables, preferencia de tema, logo y fotografías. |
@@ -31,8 +33,8 @@ El catálogo de muestra funciona sin variables de entorno. Para trabajar con las
 
 ### Flujo actual
 
-- `App.tsx` lee `DEMO_PRODUCTS` para el catálogo público y «Los más vendidos». También conecta la búsqueda, los filtros por categoría y precio, el orden, la ficha y el selector de tema.
-- `CartDrawer`, `ServicesSection` y `AdminCmsModal` existen en el repositorio y están pendientes de conectar con la página pública. La ficha de producto actual presenta información del artículo.
+- `App.tsx` lee `DEMO_PRODUCTS` para el catálogo, los destacados y las fichas. Conecta la búsqueda, los filtros, el orden, los favoritos guardados en el navegador y el selector de tema.
+- La ficha y `ServicesSection` agregan artículos a `CartDrawer`. El carrito genera un ticket descargable y puede abrir una consulta por WhatsApp si el contacto está configurado. La tienda confirma los precios, la disponibilidad y el recojo. `AdminCmsModal` está pendiente de conectar.
 - `catalogService.ts` conserva su propio flujo de datos. En modo local lee `localStorage` y usa [`src/data/products.ts`](src/data/products.ts) como base. En modo Supabase carga los productos remotos, guarda una copia en el navegador y puede recurrir a ella ante errores de lectura. Cambiar este servicio o configurar Supabase todavía requiere integrar su fuente con `App.tsx` para que surta efecto en la tienda pública.
 
 ## Criterios para contribuir

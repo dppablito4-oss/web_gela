@@ -1,28 +1,58 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ThemeMode } from '../hooks/useTheme';
+import type { CategoryId, Product } from '../types/product';
+import { NotificationBell } from './NotificationBell';
+import { SearchAutocomplete } from './SearchAutocomplete';
 import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
 
+export interface ScrollSpyLink {
+  id: string;
+  label: string;
+}
+
+export const SCROLLSPY_LINKS: ScrollSpyLink[] = [
+  { id: 'inicio', label: 'Inicio' },
+  { id: 'destacados', label: 'Destacados' },
+  { id: 'catalogo', label: 'Catálogo' },
+  { id: 'escaparate', label: 'Escaparate' },
+  { id: 'servicios', label: 'UNHEVAL' },
+  { id: 'faq', label: 'Preguntas' },
+  { id: 'visitanos', label: 'Visítanos' },
+];
+
 interface HeaderProps {
   search: string;
+  products: Product[];
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
-  onNavigateSection?: (sectionId: string) => void;
+  onSelectProduct: (product: Product) => void;
+  onSelectCategory: (category: CategoryId) => void;
+  onFilterNew: () => void;
+  onFilterFavorites: () => void;
+  onNavigateSection: (sectionId: string) => void;
+  activeSectionId: string;
+  isProductDetail: boolean;
+  favoriteCount: number;
   theme: ThemeMode;
   onToggleTheme: () => void;
-  cartCount: number;
-  onOpenCart: () => void;
 }
 
 export function Header({
   search,
+  products,
   onSearchChange,
   onSearchSubmit,
+  onSelectProduct,
+  onSelectCategory,
+  onFilterNew,
+  onFilterFavorites,
   onNavigateSection,
+  activeSectionId,
+  isProductDetail,
+  favoriteCount,
   theme,
   onToggleTheme,
-  cartCount,
-  onOpenCart,
 }: HeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
 
@@ -45,7 +75,6 @@ export function Header({
   }, []);
 
   const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
-    if (!onNavigateSection) return;
     event.preventDefault();
     onNavigateSection(sectionId);
   };
@@ -55,51 +84,22 @@ export function Header({
       <div className="container header-layout">
         <StoreBrand onClick={(e) => handleNavClick(e, 'inicio')} />
 
-        <nav className="header-nav" aria-label="Navegación principal">
-          <a href="#catalogo" onClick={(e) => handleNavClick(e, 'catalogo')}>
-            Catálogo
-          </a>
-          <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
-            Servicios y UNHEVAL
-          </a>
-          <a href="#visitanos" onClick={(e) => handleNavClick(e, 'visitanos')}>
-            Visítanos
-          </a>
-        </nav>
-
-        <form
-          className="header-search"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSearchSubmit();
-          }}
-        >
-          <button type="submit" aria-label="Buscar en el catálogo">
-            <StoreIcon name="search" size={18} />
-          </button>
-          <input
-            aria-label="Buscar útiles, papel o carpetas"
-            type="search"
-            placeholder="Buscar útiles, papel, carpetas…"
-            value={search}
-            onChange={(event) => onSearchChange(event.currentTarget.value)}
-          />
-        </form>
+        <SearchAutocomplete
+          value={search}
+          products={products}
+          onChange={onSearchChange}
+          onSubmit={onSearchSubmit}
+          onSelectProduct={onSelectProduct}
+          onSelectCategory={onSelectCategory}
+        />
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="cart-trigger"
-            onClick={onOpenCart}
-            aria-label={`Abrir mi pedido (${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'})`}
-          >
-            <StoreIcon name="cart" size={18} />
-            <span>Pedido</span>
-            <span className={`cart-badge${cartCount > 0 ? ' is-active' : ''}`} aria-hidden="true">
-              {cartCount}
-            </span>
-          </button>
+          <NotificationBell
+            favoriteCount={favoriteCount}
+            onNavigateSection={onNavigateSection}
+            onFilterNew={onFilterNew}
+            onFilterFavorites={onFilterFavorites}
+          />
 
           <button
             className="theme-toggle"
@@ -113,6 +113,25 @@ export function Header({
           </button>
         </div>
       </div>
+
+      <nav className="scrollspy-bar" aria-label="Navegación de secciones">
+        <div className="container scrollspy-inner">
+          {SCROLLSPY_LINKS.map((item) => {
+            const isActive = !isProductDetail && activeSectionId === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={`scrollspy-link${isActive ? ' is-active' : ''}`}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={(e) => handleNavClick(e, item.id)}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </div>
+      </nav>
     </header>
   );
 }

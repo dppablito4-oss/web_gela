@@ -1,34 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { STOREFRONT } from '../data/storefront';
 import type { ThemeMode } from '../hooks/useTheme';
+import { HeroShaderBackdrop, LiquidMetalCtaFrame, supportsAcceleratedWebGL } from './PaperShaders';
 import Magnet from './reactbits/Magnet';
-import ShapeGrid from './reactbits/ShapeGrid';
 import SplitText from './reactbits/SplitText';
 import { StoreIcon } from './StoreIcon';
 
 interface HeroProps {
   theme: ThemeMode;
+  onHeroVisibilityChange?: (isVisible: boolean) => void;
 }
 
-export function Hero({ theme }: HeroProps) {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+export function Hero({ onHeroVisibilityChange }: HeroProps) {
+  const heroRef = useRef<HTMLElement | null>(null);
+  const [canAnimateShaders, setCanAnimateShaders] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return;
-    setPrefersReducedMotion(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setPrefersReducedMotion(event.matches);
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setCanAnimateShaders(!mq.matches && supportsAcceleratedWebGL());
+    onChange();
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const gridLineColor =
-    theme === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.1)';
-  const gridHoverColor = '#d92b43';
-  const gridHoverFill = 'rgba(217, 43, 67, 0.14)';
+  useEffect(() => {
+    const section = heroRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsVisible(entry.isIntersecting);
+          onHeroVisibilityChange?.(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.08 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [onHeroVisibilityChange]);
 
   return (
-    <section className="store-hero" aria-labelledby="hero-heading">
+    <section ref={heroRef} className="store-hero" aria-labelledby="hero-heading">
       <div className="hero-media" aria-hidden="true">
         <img
           className="hero-image"
@@ -36,33 +52,18 @@ export function Hero({ theme }: HeroProps) {
           alt="Cuaderno espiral naranja, hojas cuadriculadas, lápices de colores, regla de madera y clips sobre escritorio oscuro en Copias Gela"
           width={1200}
           height={800}
+          loading="eager"
           fetchPriority="high"
         />
       </div>
 
-      <div className="hero-scrim" aria-hidden="true" />
+      <HeroShaderBackdrop enabled={canAnimateShaders && isVisible} />
 
-      <div className="hero-bg-layer" aria-hidden="true">
-        <ShapeGrid
-          shape="square"
-          cellSize={48}
-          lineWidth={1}
-          direction="diagonal"
-          speed={0.2}
-          lineColor={gridLineColor}
-          hoverColor={gridHoverColor}
-          hoverFillColor={gridHoverFill}
-          fillOpacity={0.3}
-          opacity={0.24}
-          fade={0.35}
-          backgroundColor="transparent"
-          paused={prefersReducedMotion}
-        />
-      </div>
+      <div className="hero-scrim" aria-hidden="true" />
 
       <div className="hero-content">
         <p className="hero-location">
-          <StoreIcon name="pin" size={16} />
+          <StoreIcon name="pin" size={17} brand />
           <span>Frente a la UNHEVAL · {STOREFRONT.city}</span>
         </p>
 
@@ -70,17 +71,21 @@ export function Hero({ theme }: HeroProps) {
           id="hero-heading"
           tag="h1"
           className="hero-heading"
-          text="Útiles, copias y exámenes UNHEVAL en un solo lugar."
-          splitType="words, chars"
+          text="Útiles, copias y exámenes UNHEVAL en Huánuco"
+          splitType="words"
+          mask={true}
           effect="rise"
+          from={{ yPercent: 115, opacity: 0 }}
+          to={{ yPercent: 0, opacity: 1 }}
           trigger="load"
-          delay={22}
-          duration={0.62}
+          delay={60}
+          duration={0.68}
+          ease="power3.out"
           textAlign="center"
         />
 
         <p className="hero-description">
-          Librería escolar, artículos de oficina y bancos de admisión en tienda.
+          Explora el catálogo, arma tu lista y consulta disponibilidad para recoger en tienda.
         </p>
 
         <div className="hero-actions">
@@ -91,12 +96,16 @@ export function Hero({ theme }: HeroProps) {
             spring={{ stiffness: 180, damping: 16, mass: 1 }}
             wrapperClassName="magnet-wrap"
           >
-            <a className="button button-primary" href="#catalogo">
-              Explorar catálogo
-            </a>
+            <LiquidMetalCtaFrame enabled={canAnimateShaders && isVisible}>
+              <a className="button button-primary hero-primary-btn" href="#catalogo">
+                Explorar catálogo
+              </a>
+            </LiquidMetalCtaFrame>
           </Magnet>
-          <a className="button button-hero-ghost" href="#servicios">
-            Pedir exámenes UNHEVAL
+
+          <a className="button button-ghost hero-secondary-btn" href="#servicios">
+            <span>Pedir exámenes UNHEVAL</span>
+            <StoreIcon name="arrow" size={17} brand />
           </a>
         </div>
       </div>

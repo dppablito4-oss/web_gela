@@ -1,9 +1,22 @@
 import type {
+  ColorVariant,
   Product,
   ProductGalleryImage,
   ProductReview,
   ProductSizeOption,
 } from '../types/product';
+import { DEFAULT_COLOR_PALETTE } from './variants';
+
+export const CATALOG_SIZE_FACETS = ['A4', 'A5', 'Oficio', 'Escolar', 'Pack / Set'] as const;
+export const CATALOG_COLOR_FACETS: ColorVariant[] = DEFAULT_COLOR_PALETTE;
+export const CATALOG_MIN_PRICE = 5;
+export const CATALOG_MAX_PRICE = 70;
+
+function pickColors(...ids: string[]): ColorVariant[] {
+  return ids
+    .map((id) => DEFAULT_COLOR_PALETTE.find((color) => color.id === id))
+    .filter((color): color is ColorVariant => Boolean(color));
+}
 
 type DemoEntry = Pick<
   Product,
@@ -19,12 +32,16 @@ type DemoEntry = Pick<
   | 'featured'
   | 'previousPrice'
   | 'sizeLabel'
+  | 'isNew'
 > & {
+  inStock?: boolean;
   hoverFile: string;
   hoverImageAlt: string;
   thirdFile: string;
   thirdAlt: string;
   sizeOptions: ProductSizeOption[];
+  sizeFacets: string[];
+  colorVariants: ColorVariant[];
   rating: number;
   reviews: ProductReview[];
 };
@@ -39,6 +56,8 @@ const entries: DemoEntry[] = [
     price: 12.9,
     previousPrice: 15.9,
     featured: true,
+    isNew: true,
+    inStock: true,
     unit: 'Unidad',
     description:
       'Cuaderno cuadriculado con tapa firme para tomar apuntes en clase o en el trabajo.',
@@ -47,6 +66,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Cuaderno espiral naranja sobre escritorio junto a útiles y lápices',
     thirdFile: 'contexto-mochila-escolar.webp',
     thirdAlt: 'Cuaderno espiral naranja junto a mochila escolar y lápices de madera',
+    colorVariants: pickColors('naranja', 'azul', 'negro', 'rojo'),
+    sizeFacets: ['A4', 'A5', 'Escolar'],
     sizeLabel: 'Formato y hojas',
     sizeOptions: [
       { id: 'a4-100', label: 'A4 · 100 hojas', detail: 'Cuadriculado 5 mm', priceDelta: 0 },
@@ -84,6 +105,7 @@ const entries: DemoEntry[] = [
     category: 'escritura',
     price: 6.5,
     featured: true,
+    inStock: true,
     unit: 'Paquete x 6',
     description: 'Lápices de madera con mina HB para escribir, dibujar y hacer bocetos.',
     imageAlt: 'Seis lápices de grafito en madera natural sobre superficie azul',
@@ -91,6 +113,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Lápices de grafito HB junto a escuadra y regla metálica sobre cuaderno',
     thirdFile: 'portada-papeleria.webp',
     thirdAlt: 'Lápiz de madera y útiles ordenados sobre escritorio',
+    colorVariants: pickColors('amarillo', 'negro'),
+    sizeFacets: ['Escolar', 'Pack / Set'],
     sizeLabel: 'Presentación',
     sizeOptions: [
       { id: 'pack-6', label: 'Paquete x 6', detail: 'Dureza HB N.º 2', priceDelta: 0 },
@@ -128,6 +152,7 @@ const entries: DemoEntry[] = [
     category: 'arte',
     price: 18.9,
     featured: true,
+    inStock: true,
     unit: 'Caja x 12',
     description:
       'Doce lápices de colores para ilustrar, colorear y hacer trabajos escolares.',
@@ -136,6 +161,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Lápices de colores cálidos junto a cuaderno espiral sobre escritorio',
     thirdFile: 'contexto-mochila-escolar.webp',
     thirdAlt: 'Útiles escolares y cuaderno preparados sobre mesa de estudio',
+    colorVariants: pickColors('rojo', 'azul', 'amarillo', 'verde', 'naranja', 'violeta'),
+    sizeFacets: ['Escolar', 'Pack / Set'],
     sizeLabel: 'Caja',
     sizeOptions: [
       { id: 'caja-12', label: 'Caja x 12', detail: 'Colores largos clásicos', priceDelta: 0 },
@@ -173,6 +200,8 @@ const entries: DemoEntry[] = [
     category: 'escolares',
     price: 64.9,
     featured: true,
+    isNew: true,
+    inStock: true,
     unit: 'Unidad',
     description:
       'Mochila escolar con compartimento principal, bolsillo frontal y tirantes ajustables.',
@@ -181,6 +210,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Mochila escolar azul petróleo sobre mesa junto a cuaderno espiral A4 y lápices',
     thirdFile: 'cuaderno-espiral-a4.webp',
     thirdAlt: 'Cuaderno A4 compatible con el compartimento principal de la mochila',
+    colorVariants: pickColors('azul', 'negro', 'verde'),
+    sizeFacets: ['A4', 'Escolar'],
     sizeLabel: 'Capacidad',
     sizeOptions: [
       { id: '18l', label: '18 L · Estándar', detail: 'Para cuadernos A4 y fólders', priceDelta: 0 },
@@ -217,6 +248,7 @@ const entries: DemoEntry[] = [
     name: 'Papel bond A4',
     category: 'papeleria',
     price: 24.9,
+    inStock: true,
     unit: 'Resma',
     description:
       'Papel blanco de uso diario para imprimir, fotocopiar y preparar trabajos.',
@@ -225,6 +257,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Resma de papel bond A4 junto a libreta y lapiceros sobre escritorio claro',
     thirdFile: 'contexto-escritorio-oficina.webp',
     thirdAlt: 'Artículos de oficina y carpetas para organizar hojas A4',
+    colorVariants: pickColors('blanco'),
+    sizeFacets: ['A4', 'Oficio', 'Pack / Set'],
     sizeLabel: 'Formato y marca',
     sizeOptions: [
       { id: 'a4-75-500', label: 'A4 · 75 g (500 h)', detail: 'Report o Milenium', priceDelta: 0 },
@@ -261,6 +295,7 @@ const entries: DemoEntry[] = [
     name: 'Carpetas para documentos',
     category: 'oficina',
     price: 10.9,
+    inStock: true,
     unit: 'Juego x 2',
     description:
       'Dos carpetas ligeras para clasificar documentos, fichas y hojas sueltas.',
@@ -269,6 +304,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Carpetas petróleo y terracota sobre mesa junto a grapadora y notas adhesivas',
     thirdFile: 'contexto-papel-impresion.webp',
     thirdAlt: 'Hojas tamaño A4 listas para archivar en carpeta',
+    colorVariants: pickColors('azul', 'naranja', 'rojo', 'verde'),
+    sizeFacets: ['A4', 'Oficio', 'Pack / Set'],
     sizeLabel: 'Presentación',
     sizeOptions: [
       { id: 'juego-2', label: 'Juego x 2 · A4', detail: 'Tapa semirrígida con pestaña', priceDelta: 0 },
@@ -305,6 +342,7 @@ const entries: DemoEntry[] = [
     name: 'Regla metálica de 30 cm',
     category: 'escolares',
     price: 7.9,
+    inStock: true,
     unit: 'Unidad',
     description: 'Regla recta de metal con escala en centímetros y milímetros.',
     imageAlt: 'Regla metálica de 30 centímetros sobre fondo azul claro',
@@ -312,6 +350,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Regla metálica junto a escuadra, transportador y lápices sobre cuaderno',
     thirdFile: 'juego-geometria.webp',
     thirdAlt: 'Escuadra, transportador y regla para dibujo técnico',
+    colorVariants: pickColors('celeste', 'negro'),
+    sizeFacets: ['Escolar'],
     sizeLabel: 'Longitud',
     sizeOptions: [
       { id: '30cm', label: '30 cm · Acero', detail: 'Escala cm / pulgadas', priceDelta: 0 },
@@ -348,6 +388,7 @@ const entries: DemoEntry[] = [
     name: 'Grapadora de escritorio',
     category: 'oficina',
     price: 22.9,
+    inStock: true,
     unit: 'Unidad',
     description: 'Grapadora compacta para ordenar apuntes, documentos y tareas.',
     imageAlt: 'Grapadora negra mate de escritorio',
@@ -355,6 +396,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Grapadora de escritorio sobre mesa de trabajo junto a carpetas y notas adhesivas',
     thirdFile: 'contexto-papel-impresion.webp',
     thirdAlt: 'Hojas A4 listas para engrapar y organizar',
+    colorVariants: pickColors('negro', 'rojo', 'azul'),
+    sizeFacets: ['Escolar', 'Pack / Set'],
     sizeLabel: 'Formato y kit',
     sizeOptions: [
       { id: 'solo', label: 'Solo grapadora', detail: 'Compatible 24/6 y 26/6', priceDelta: 0 },
@@ -391,6 +434,8 @@ const entries: DemoEntry[] = [
     name: 'Libreta cosida A5',
     category: 'cuadernos',
     price: 9.9,
+    isNew: true,
+    inStock: true,
     unit: 'Unidad',
     description: 'Libreta de tapa blanda con papel crema para listas y notas diarias.',
     imageAlt: 'Libreta cosida color verde petróleo con hojas crema',
@@ -398,6 +443,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Libreta cosida A5 junto a papel bond y lapiceros sobre escritorio',
     thirdFile: 'portada-papeleria.webp',
     thirdAlt: 'Libretas y útiles de papelería en composición de estudio',
+    colorVariants: pickColors('verde', 'negro', 'celeste', 'rosado'),
+    sizeFacets: ['A5', 'Escolar'],
     sizeLabel: 'Formato y trazo',
     sizeOptions: [
       { id: 'a5-rayada', label: 'A5 · Rayada (60 h)', detail: 'Papel crema suave', priceDelta: 0 },
@@ -434,6 +481,7 @@ const entries: DemoEntry[] = [
     name: 'Lapiceros azules x 3',
     category: 'escritura',
     price: 5.9,
+    inStock: true,
     unit: 'Juego x 3',
     description: 'Tres lapiceros de tinta azul para el colegio, casa o trabajo.',
     imageAlt: 'Tres lapiceros retráctiles de tinta azul alineados',
@@ -441,6 +489,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Lapiceros azules sobre escritorio junto a libreta A5 y hojas bond',
     thirdFile: 'portada-papeleria.webp',
     thirdAlt: 'Escritorio de estudio con bolígrafo y cuaderno de apuntes',
+    colorVariants: pickColors('azul', 'negro', 'rojo'),
+    sizeFacets: ['Escolar', 'Pack / Set'],
     sizeLabel: 'Punta y pack',
     sizeOptions: [
       { id: 'punta-10-3', label: 'Punta 1.0 mm · Pack x 3', detail: 'Tinta azul clásica', priceDelta: 0 },
@@ -477,6 +527,7 @@ const entries: DemoEntry[] = [
     name: 'Notas adhesivas surtidas',
     category: 'papeleria',
     price: 11.9,
+    inStock: false,
     unit: 'Juego x 5',
     description:
       'Notas removibles en tonos pastel para marcar páginas y dejar recordatorios.',
@@ -485,6 +536,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Notas adhesivas pastel junto a carpetas y grapadora en escritorio',
     thirdFile: 'libreta-a5.webp',
     thirdAlt: 'Libreta ideal para organizar apuntes con separadores',
+    colorVariants: pickColors('amarillo', 'rosado', 'celeste', 'verde'),
+    sizeFacets: ['Pack / Set'],
     sizeLabel: 'Formato',
     sizeOptions: [
       { id: '76x76-5', label: '76 × 76 mm · 5 blocs', detail: '100 hojas por bloc', priceDelta: 0 },
@@ -521,6 +574,7 @@ const entries: DemoEntry[] = [
     name: 'Juego de geometría',
     category: 'escolares',
     price: 13.5,
+    inStock: true,
     unit: 'Juego x 3',
     description:
       'Conjunto de regla, escuadra y transportador para dibujo y geometría escolar.',
@@ -529,6 +583,8 @@ const entries: DemoEntry[] = [
     hoverImageAlt: 'Juego de geometría completo sobre hoja cuadriculada con lápices HB',
     thirdFile: 'regla-metal-30.webp',
     thirdAlt: 'Regla recta graduada de 30 centímetros',
+    colorVariants: pickColors('azul', 'celeste', 'blanco'),
+    sizeFacets: ['Escolar', 'Pack / Set'],
     sizeLabel: 'Tamaño de regla',
     sizeOptions: [
       { id: 'set-20', label: 'Set escolar · 20 cm', detail: 'Regla, escuadra y transportador', priceDelta: 0 },
@@ -587,12 +643,15 @@ export const DEMO_PRODUCTS: Product[] = entries.map((entry) => {
     gallery,
     sizeLabel: entry.sizeLabel,
     sizeOptions: entry.sizeOptions,
+    sizeFacets: entry.sizeFacets,
+    colorVariants: entry.colorVariants,
     rating: entry.rating,
     reviewCount: entry.reviews.length,
     reviews: entry.reviews,
     specs: entry.specs,
     tags: entry.tags,
     featured: entry.featured,
-    inStock: true,
+    isNew: entry.isNew,
+    inStock: entry.inStock ?? true,
   };
 });

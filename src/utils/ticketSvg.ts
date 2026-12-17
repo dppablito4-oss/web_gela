@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS, STORE_CONFIG, type PaymentMethodId } from '../config/store';
+import { getWhatsAppUrl, PAYMENT_METHODS, STORE_CONFIG, type PaymentMethodId } from '../config/store';
 import type { CartItem } from '../types/product';
 import { formatPrice } from './formatPrice';
 
@@ -187,7 +187,7 @@ export async function downloadTicketAsPng(svgMarkup: string, filename: string): 
   }
 }
 
-export function buildWhatsAppOrderUrl(payload: TicketPayload): string {
+export function buildWhatsAppOrderUrl(payload: TicketPayload): string | undefined {
   const total = getCartTotal(payload.items);
   const paymentLabel =
     PAYMENT_METHODS.find((m) => m.id === payload.paymentMethod)?.label ?? payload.paymentMethod;
@@ -201,7 +201,7 @@ export function buildWhatsAppOrderUrl(payload: TicketPayload): string {
     ...payload.items.map((item) => {
       const variant = formatItemVariantSummary(item);
       const variantText = variant ? ` (${variant})` : '';
-      return `• ${item.quantity}x ${item.name}${variantText} — ${formatPrice(item.unitPrice * item.quantity)}`;
+      return `- ${item.quantity}x ${item.name}${variantText} — ${formatPrice(item.unitPrice * item.quantity)}`;
     }),
     '',
     `*Total estimado:* ${formatPrice(total)}`,
@@ -209,9 +209,8 @@ export function buildWhatsAppOrderUrl(payload: TicketPayload): string {
     `*Recojo en tienda:* ${STORE_CONFIG.pickupAddress}`,
     payload.notes.trim() ? `*Nota:* ${payload.notes.trim()}` : '',
     '',
-    '_(Adjunto la imagen de mi ticket generado en la web para confirmar disponibilidad)_',
+    '¿Podrían confirmarme disponibilidad, precio y horario de recojo?',
   ].filter(Boolean);
 
-  const phone = STORE_CONFIG.whatsappNumber.replace(/\D/g, '');
-  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  return getWhatsAppUrl(lines.join('\n'));
 }

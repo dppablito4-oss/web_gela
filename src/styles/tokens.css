@@ -17,20 +17,21 @@
 
   /* Texto y bordes (contraste WCAG AA >= 4.5:1) */
   --ink: #0f2a2e;
-  --muted: #45595c;
-  --subtle: #516366;
+  --muted: #3e5053;
+  --subtle: #4b5d60;
   --line: #d6dedc;
-  --control-border: #6b7d80;
+  --control-border: #637578;
 
-  /* Acento interactivo */
+  /* Acento interactivo (ratio >= 5.5:1 con --accent-ink) */
   --accent-fill: #a82032;
   --accent-hover: #891827;
+  --accent-active: #6f121e;
   --accent-ink: #ffffff;
   --accent-text: #991b2b;
   --focus: #a82032;
 
   /* Estrellas y estados */
-  --star-fill: #c9820a;
+  --star-fill: #b86f00;
   --star-empty: #cfd7d5;
   --status-success-bg: #e5f4ec;
   --status-success-ink: #145335;
@@ -41,7 +42,7 @@
   --counter-bg: #102b2f;
   --counter-surface: #17383d;
   --counter-ink: #f4f6f5;
-  --counter-muted: #c2d1d3;
+  --counter-muted: #c9d8da;
   --counter-line: #294c52;
   --counter-accent: #ffd35b;
   --counter-accent-ink: #0f2a2e;
@@ -58,18 +59,19 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
 
-  /* Elevación y estados hover */
+  /* Elevación y estados hover/pressed */
   --shadow-card: 0 12px 28px rgb(15 42 46 / 9%);
-  --shadow-button-hover: 0 8px 18px rgb(15 42 46 / 16%);
+  --shadow-button-hover: 0 8px 18px rgb(15 42 46 / 18%);
+  --shadow-button-pressed: inset 0 2px 6px rgb(15 42 46 / 24%);
   --shadow-overlay: 0 24px 60px rgb(8 18 20 / 28%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --brand-crimson: #d92b43;
-  --brand-crimson-hover: #eb3b53;
-  --brand-crimson-soft: rgb(217 43 67 / 14%);
+  --brand-crimson: #c8233a;
+  --brand-crimson-hover: #df2f48;
+  --brand-crimson-soft: rgb(200 35 58 / 16%);
   --brand-wordmark: #ededed;
 
   --page: #0b0b0c;
@@ -78,35 +80,38 @@
   --surface-quiet: #1a1a1f;
 
   --ink: #ededed;
-  --muted: #a1a1aa;
-  --subtle: #8c8c96;
-  --line: rgb(255 255 255 / 9%);
-  --control-border: rgb(255 255 255 / 16%);
+  --muted: #b4b4be;
+  --subtle: #9a9aa6;
+  --line: rgb(255 255 255 / 10%);
+  --control-border: rgb(255 255 255 / 20%);
 
-  --accent-fill: #d92b43;
-  --accent-hover: #eb3b53;
+  /* Acento único accesible (ratio 5.5:1 sobre #c8233a con texto blanco) */
+  --accent-fill: #c8233a;
+  --accent-hover: #df2f48;
+  --accent-active: #a3182b;
   --accent-ink: #ffffff;
-  --accent-text: #ff6b81;
-  --focus: #ff6b81;
+  --accent-text: #ff758a;
+  --focus: #ff758a;
 
-  --star-fill: #ff6b81;
-  --star-empty: rgb(255 255 255 / 16%);
-  --status-success-bg: rgb(255 255 255 / 6%);
-  --status-success-ink: #ededed;
-  --status-danger-bg: rgb(217 43 67 / 16%);
-  --status-danger-ink: #ff8a9b;
+  --star-fill: #ff758a;
+  --star-empty: rgb(255 255 255 / 20%);
+  --status-success-bg: rgb(22 101 52 / 24%);
+  --status-success-ink: #d1fae5;
+  --status-danger-bg: rgb(200 35 58 / 18%);
+  --status-danger-ink: #ffa3b1;
 
   --counter-bg: #0f0f12;
   --counter-surface: #141418;
   --counter-ink: #ededed;
-  --counter-muted: #a1a1aa;
-  --counter-line: rgb(255 255 255 / 9%);
-  --counter-accent: #ff6b81;
+  --counter-muted: #b4b4be;
+  --counter-line: rgb(255 255 255 / 10%);
+  --counter-accent: #ff758a;
   --counter-accent-ink: #0b0b0c;
 
   --shadow-card: 0 12px 30px rgb(0 0 0 / 50%);
-  --shadow-button-hover: 0 0 24px rgb(217 43 67 / 32%), 0 10px 24px rgb(0 0 0 / 55%);
+  --shadow-button-hover: 0 0 24px rgb(200 35 58 / 34%), 0 10px 24px rgb(0 0 0 / 58%);
+  --shadow-button-pressed: inset 0 2px 6px rgb(0 0 0 / 45%);
   --shadow-overlay: 0 24px 64px rgb(0 0 0 / 72%);
-  --glow-primary: 0 0 28px rgb(217 43 67 / 28%), 0 10px 26px rgb(0 0 0 / 55%);
-  --glow-surface: 0 0 48px rgb(217 43 67 / 10%);
+  --glow-primary: 0 0 28px rgb(200 35 58 / 28%), 0 10px 26px rgb(0 0 0 / 55%);
+  --glow-surface: 0 0 48px rgb(200 35 58 / 10%);
 }

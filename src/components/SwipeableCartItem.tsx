@@ -1,0 +1,221 @@
+import { useRef, useState } from 'react';
+import type { CartItem } from '../types/product';
+import { formatPrice } from '../utils/formatPrice';
+import { formatItemVariantSummary } from '../utils/ticketSvg';
+import { StoreIcon } from './StoreIcon';
+
+interface SwipeableCartItemProps {
+  item: CartItem;
+  onUpdateQuantity: (key: string, quantity: number) => void;
+  onArchiveItem: (key: string) => void;
+  onRemoveItem: (key: string) => void;
+}
+
+const ACTION_RAIL_WIDTH = 152;
+const SNAP_THRESHOLD = 52;
+
+export function SwipeableCartItem({
+  item,
+  onUpdateQuantity,
+  onArchiveItem,
+  onRemoveItem,
+}: SwipeableCartItemProps) {
+  const [offsetX, setOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const startXRef = useRef<number | null>(null);
+  const startYRef = useRef<number | null>(null);
+  const baseOffsetRef = useRef(0);
+  const axisLockedRef = useRef<'x' | 'y' | null>(null);
+
+  const variantSummary = formatItemVariantSummary(item);
+  const isRevealed = offsetX <= -SNAP_THRESHOLD;
+
+  const beginSwipe = (clientX: number, clientY: number) => {
+    startXRef.current = clientX;
+    startYRef.current = clientY;
+    baseOffsetRef.current = offsetX;
+    axisLockedRef.current = null;
+  };
+
+  const moveSwipe = (clientX: number, clientY: number) => {
+    if (startXRef.current === null || startYRef.current === null) return;
+    const dx = clientX - startXRef.current;
+    const dy = clientY - startYRef.current;
+
+    if (axisLockedRef.current === null) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      axisLockedRef.current = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (axisLockedRef.current === 'x') {
+        setIsDragging(true);
+      }
+    }
+
+    if (axisLockedRef.current !== 'x') return;
+
+    const next = Math.max(-ACTION_RAIL_WIDTH, Math.min(0, baseOffsetRef.current + dx));
+    setOffsetX(next);
+  };
+
+  const finishSwipe = () => {
+    if (axisLockedRef.current === 'x') {
+      setOffsetX((current) => (current <= -SNAP_THRESHOLD ? -ACTION_RAIL_WIDTH : 0));
+    }
+    startXRef.current = null;
+    startYRef.current = null;
+    axisLockedRef.current = null;
+    setIsDragging(false);
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('button, a, input')) return;
+    beginSwipe(event.clientX, event.clientY);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (startXRef.current === null) return;
+    moveSwipe(event.clientX, event.clientY);
+    if (axisLockedRef.current === 'x' && !event.currentTarget.hasPointerCapture(event.pointerId)) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Algunos navegadores sintetizados omiten pointerCapture
+      }
+    }
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    finishSwipe();
+  };
+
+  return (
+    <li className={`swipe-item${isRevealed ? ' is-revealed' : ''}`}>
+      {/* Botones traseros revelados al deslizar a la izquierda */}
+      <div className="swipe-actions-rail" aria-hidden={!isRevealed}>
+        <button
+          type="button"
+          className="swipe-action-btn swipe-action-archive"
+          tabIndex={isRevealed ? 0 : -1}
+          onClick={() => onArchiveItem(item.key)}
+          aria-label={`Archivar ${item.name}`}
+        >
+          <StoreIcon name="archive" size={16} />
+          <span>Archivar</span>
+        </button>
+
+        <button
+          type="button"
+          className="swipe-action-btn swipe-action-delete"
+          tabIndex={isRevealed ? 0 : -1}
+          onClick={() => onRemoveItem(item.key)}
+          aria-label={`Eliminar ${item.name}`}
+        >
+          <StoreIcon name="trash" size={16} />
+          <span>Eliminar</span>
+        </button>
+      </div>
+
+      {/* Tarjeta frontal deslizable */}
+      <div
+        className={`swipe-item-surface${isDragging ? ' is-dragging' : ''}`}
+        style={{ transform: `translateX(${offsetX}px)` }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onTouchStart={(event) => {
+          if ((event.target as HTMLElement).closest('button, a, input')) return;
+          const t = event.touches[0];
+          beginSwipe(t.clientX, t.clientY);
+        }}
+        onTouchMove={(event) => {
+          const t = event.touches[0];
+          moveSwipe(t.clientX, t.clientY);
+        }}
+        onTouchEnd={finishSwipe}
+        onTouchCancel={finishSwipe}
+      >
+        <div className="cart-item-thumb-wrap" aria-hidden="true">
+          {item.image ? (
+            <img
+              src={item.image}
+              alt=""
+              className="cart-item-thumb"
+              width={56}
+              height={68}
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <span className="cart-item-thumb-fallback">UNHEVAL</span>
+          )}
+        </div>
+
+        <div className="cart-item-content">
+          <div className="cart-item-head">
+            <div className="cart-item-title">{item.name}</div>
+            <button
+              type="button"
+              className="swipe-reveal-toggle"
+              aria-expanded={isRevealed}
+              aria-label={
+                isRevealed
+                  ? `Ocultar acciones de ${item.name}`
+                  : `Mostrar opciones Archivar o Eliminar para ${item.name}`
+              }
+              title="Archivar o eliminar"
+              onClick={() =>
+                setOffsetX((prev) => (prev <= -SNAP_THRESHOLD ? 0 : -ACTION_RAIL_WIDTH))
+              }
+            >
+              <StoreIcon name="moreHorizontal" size={16} />
+            </button>
+          </div>
+
+          {variantSummary && (
+            <div className="cart-item-variant">
+              {item.selectedColor && (
+                <span
+                  className="inline-swatch"
+                  style={{ backgroundColor: item.selectedColor.hex }}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{variantSummary}</span>
+            </div>
+          )}
+
+          <div className="cart-item-bottom">
+            <div className="qty-stepper qty-stepper-compact" aria-label={`Cantidad de ${item.name}`}>
+              <button
+                type="button"
+                className="qty-btn"
+                onClick={() => onUpdateQuantity(item.key, item.quantity - 1)}
+                aria-label={`Disminuir cantidad de ${item.name}`}
+              >
+                <StoreIcon name="minus" size={14} />
+              </button>
+              <span className="qty-value">{item.quantity}</span>
+              <button
+                type="button"
+                className="qty-btn"
+                onClick={() => onUpdateQuantity(item.key, item.quantity + 1)}
+                aria-label={`Aumentar cantidad de ${item.name}`}
+              >
+                <StoreIcon name="plus" size={14} />
+              </button>
+            </div>
+
+            <div className="cart-item-price">
+              <small>{formatPrice(item.unitPrice)} c/u</small>
+              <strong>{formatPrice(item.unitPrice * item.quantity)}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}

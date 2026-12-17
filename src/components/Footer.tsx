@@ -1,47 +1,167 @@
-import { STORE_CONFIG } from '../config/store';
+import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
+import { CATEGORIES } from '../data/categories';
 import { STOREFRONT } from '../data/storefront';
+import type { CategoryId } from '../types/product';
 import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
 
 interface FooterProps {
-  onNavigateSection?: (sectionId: string) => void;
+  onNavigateSection: (sectionId: string) => void;
+  onSelectCategory: (category: CategoryId) => void;
+  onFilterFavorites: () => void;
+  onOpenCart: () => void;
 }
 
-export function Footer({ onNavigateSection }: FooterProps) {
+export function Footer({
+  onNavigateSection,
+  onSelectCategory,
+  onFilterFavorites,
+  onOpenCart,
+}: FooterProps) {
+  const whatsappUrl = getWhatsAppUrl(
+    `Hola ${STORE_CONFIG.name}, quiero consultar sobre sus productos y servicios.`,
+  );
+
   const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
-    if (!onNavigateSection) return;
     event.preventDefault();
     onNavigateSection(sectionId);
   };
 
   return (
-    <footer className="store-footer">
-      <div className="container footer-layout">
-        <div className="footer-brand-col">
-          <StoreBrand onClick={(e) => handleNavClick(e, 'inicio')} />
-          <p className="footer-location">
-            <StoreIcon name="pin" size={16} />
-            <span>
-              {STORE_CONFIG.pickupAddress} · {STOREFRONT.city}
-            </span>
-          </p>
+    <footer className="store-footer fat-footer">
+      <div className="container">
+        <div className="footer-top">
+          <div className="footer-brand-block">
+            <StoreBrand onClick={(e) => handleNavClick(e, 'inicio')} />
+            <p className="footer-location">
+              <StoreIcon name="pin" size={16} />
+              <span>
+                {STORE_CONFIG.pickupAddress} · {STOREFRONT.city}
+              </span>
+            </p>
+            <p className="footer-tagline">
+              Librería escolar, útiles de oficina, fotocopiado, espiralados y compilados UNHEVAL
+              para recoger directo en mostrador.
+            </p>
+          </div>
         </div>
 
-        <nav className="footer-nav" aria-label="Enlaces del pie de página">
-          <a href="#catalogo" onClick={(e) => handleNavClick(e, 'catalogo')}>
-            Catálogo
-          </a>
-          <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
-            Servicios y UNHEVAL
-          </a>
-          <a href="#visitanos" onClick={(e) => handleNavClick(e, 'visitanos')}>
-            Visítanos
-          </a>
-        </nav>
+        {/* 4 columnas de enlaces */}
+        <div className="footer-columns">
+          <div className="footer-col">
+            <h4>Catálogo</h4>
+            <ul>
+              {CATEGORIES.slice(0, 4).map((category) => (
+                <li key={category.id}>
+                  <a
+                    href="#catalogo"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onSelectCategory(category.id);
+                    }}
+                  >
+                    {category.shortLabel}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <p className="footer-note">
-          Precios y fotografías referenciales sujetos a disponibilidad en mostrador.
-        </p>
+          <div className="footer-col">
+            <h4>Servicios</h4>
+            <ul>
+              <li>
+                <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
+                  Fotocopias B/N y color
+                </a>
+              </li>
+              <li>
+                <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
+                  Espiralados y anillados
+                </a>
+              </li>
+              <li>
+                <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
+                  Exámenes UNHEVAL 2020–2026
+                </a>
+              </li>
+              <li>
+                <a href="#escaparate" onClick={(e) => handleNavClick(e, 'escaparate')}>
+                  Escaparate destacado
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Tu pedido</h4>
+            <ul>
+              <li>
+                <button type="button" className="footer-link-btn" onClick={onOpenCart}>
+                  Abrir mi pedido
+                </button>
+              </li>
+              <li>
+                <button type="button" className="footer-link-btn" onClick={onFilterFavorites}>
+                  Productos guardados
+                </button>
+              </li>
+              <li>
+                <a href="#faq" onClick={(e) => handleNavClick(e, 'faq')}>
+                  Preguntas frecuentes
+                </a>
+              </li>
+              <li>
+                <a href="#visitanos" onClick={(e) => handleNavClick(e, 'visitanos')}>
+                  Recojo en mostrador
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Copias Gela</h4>
+            <ul>
+              <li>
+                <a href="#destacados" onClick={(e) => handleNavClick(e, 'destacados')}>
+                  Selección del mostrador
+                </a>
+              </li>
+              <li>
+                <a href="#catalogo" onClick={(e) => handleNavClick(e, 'catalogo')}>
+                  Todo el catálogo
+                </a>
+              </li>
+              {whatsappUrl && (
+                <li>
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    Atención por WhatsApp
+                  </a>
+                </li>
+              )}
+              <li>
+                <span className="footer-static-item">{STORE_CONFIG.pickupAddress}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="footer-legal">
+          <p>
+            © {new Date().getFullYear()} {STOREFRONT.name} · {STOREFRONT.city}. Precios y
+            fotografías referenciales sujetos a stock en mostrador.
+          </p>
+          <p className="footer-dev-credit">
+            Dev{' '}
+            <a
+              href="https://space.sypablitodp.site"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              pablitodp · space.sypablitodp.site
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   );

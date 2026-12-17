@@ -1014,7 +1014,7 @@
 
 @media (min-width: 1024px) {
   .catalog-container {
-    width: calc(100% - 2 * clamp(16px, 1.35vw, 28px));
+    width: calc(100% - 2 * clamp(76px, 5vw, 96px));
   }
 
   .catalog-container .catalog-layout {
@@ -2866,8 +2866,24 @@
     min-height: 32px !important;
   }
 
+  .scrollspy-bar {
+    position: relative;
+  }
+
+  .scrollspy-bar::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--surface) 85%);
+    content: '';
+  }
+
   .scrollspy-inner {
     padding-block: 2px;
+    padding-right: 28px;
     gap: 4px;
   }
 

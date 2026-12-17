@@ -64,6 +64,8 @@ export function AdminCmsModal({
 }: AdminCmsModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>('cuadernos');
   const [draft, setDraft] = useState<Product>(() => createEmptyProduct('cuadernos'));
@@ -110,6 +112,18 @@ export function AdminCmsModal({
   useEffect(() => {
     if (canEdit) closeButtonRef.current?.focus();
   }, [canEdit]);
+
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    sidebarRef.current?.querySelector<HTMLButtonElement>('.cms-nav-item')?.focus();
+  }, [isSidebarOpen]);
+
+  const closeMobileSidebar = () => {
+    setIsSidebarOpen(false);
+    window.requestAnimationFrame(() => {
+      menuButtonRef.current?.focus();
+    });
+  };
 
   const productsInCategory = useMemo(
     () => products.filter((item) => item.category === selectedCategory),
@@ -715,7 +729,7 @@ export function AdminCmsModal({
       onCancel={(event) => {
         event.preventDefault();
         if (isSidebarOpen) {
-          setIsSidebarOpen(false);
+          closeMobileSidebar();
           return;
         }
         onClose();
@@ -724,6 +738,7 @@ export function AdminCmsModal({
       {canEdit ? (
         <div className="cms-app">
           <aside
+            ref={sidebarRef}
             id="cms-sidebar"
             className={`cms-sidebar${isSidebarOpen ? ' is-open' : ''}`}
             aria-label="Secciones del panel"
@@ -756,13 +771,14 @@ export function AdminCmsModal({
               type="button"
               className="cms-scrim"
               aria-label="Cerrar menú"
-              onClick={() => setIsSidebarOpen(false)}
+              onClick={closeMobileSidebar}
             />
           )}
 
           <div className="cms-main">
             <header className="cms-topbar">
               <button
+                ref={menuButtonRef}
                 type="button"
                 className="dialog-close cms-menu-btn"
                 aria-label="Abrir menú de secciones"

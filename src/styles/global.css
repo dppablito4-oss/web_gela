@@ -1484,6 +1484,13 @@ h3 {
   gap: 12px;
 }
 
+.exam-area-careers {
+  margin: 4px 0 0;
+  color: var(--counter-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 .form-field {
   display: grid;
   gap: 4px;

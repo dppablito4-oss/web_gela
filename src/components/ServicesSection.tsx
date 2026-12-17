@@ -18,6 +18,12 @@ interface ServicesSectionProps {
   onOpenCart: () => void;
 }
 
+function splitExamArea(area: string): { title: string; careers: string } {
+  const match = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(area);
+  if (!match) return { title: area, careers: '' };
+  return { title: match[1].trim(), careers: match[2].trim() };
+}
+
 export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSectionProps) {
   const [selectedModalityId, setSelectedModalityId] = useState(UNHEVAL_EXAM_MODALITIES[0].id);
   const [selectedArea, setSelectedArea] = useState(UNHEVAL_AREAS[0]);
@@ -139,12 +145,20 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
                     setAddedExamLabel('');
                   }}
                 >
-                  {UNHEVAL_AREAS.map((area) => (
-                    <option key={area} value={area}>
-                      {area}
-                    </option>
-                  ))}
+                  {UNHEVAL_AREAS.map((area) => {
+                    const { title } = splitExamArea(area);
+                    return (
+                      <option key={area} value={area}>
+                        {title}
+                      </option>
+                    );
+                  })}
                 </select>
+                {splitExamArea(selectedArea).careers && (
+                  <p className="exam-area-careers">
+                    Carreras: {splitExamArea(selectedArea).careers}
+                  </p>
+                )}
               </div>
 
               <div className="form-field exam-year-field">

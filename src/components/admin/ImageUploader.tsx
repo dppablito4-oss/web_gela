@@ -27,6 +27,7 @@ export function ImageUploader({
 }: ImageUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const isMountedRef = useRef(true);
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<CompressionResult | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -34,12 +35,13 @@ export function ImageUploader({
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const busy = phase === 'compressing' || phase === 'uploading';
 
@@ -52,6 +54,7 @@ export function ImageUploader({
     setPhase('compressing');
     try {
       const compressed = await compressImage(file);
+      if (!isMountedRef.current) return;
       setResult(compressed);
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       const nextPreview = URL.createObjectURL(compressed.file);
@@ -60,10 +63,12 @@ export function ImageUploader({
 
       setPhase('uploading');
       const url = await uploadProductImage(compressed.file);
+      if (!isMountedRef.current) return;
       setPublicUrl(url);
       setPhase('done');
       onUploaded?.(url);
     } catch (error) {
+      if (!isMountedRef.current) return;
       setPhase('error');
       setMessage(error instanceof Error ? error.message : 'No se pudo procesar la imagen.');
     }

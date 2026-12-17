@@ -1,4 +1,6 @@
-const whatsappNumber = String(import.meta.env.VITE_WHATSAPP_NUMBER ?? '').trim();
+const DEFAULT_WHATSAPP_NUMBER = '51918165428';
+const envWhatsAppNumber = String(import.meta.env.VITE_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
+const whatsappNumber = envWhatsAppNumber || DEFAULT_WHATSAPP_NUMBER;
 
 export const STORE_CONFIG = {
   name: 'Copias Gela',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { Product } from '../types/product';
 import { LikeButton } from './LikeButton';
@@ -23,7 +23,7 @@ interface ProductCardProps {
   compact?: boolean;
   onToggleLike?: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, sourceElement?: HTMLElement | null) => void;
 }
 
 export function ProductCard({
@@ -57,9 +57,9 @@ export function ProductCard({
   if (optionCount > 1) variantHintParts.push(`${optionCount} opciones`);
   const variantSummary = variantHintParts.length > 0 ? ` · ${variantHintParts.join(' · ')}` : '';
 
-  const handleQuickAdd = () => {
+  const handleQuickAdd = (event: MouseEvent<HTMLButtonElement>) => {
     if (soldOut) return;
-    onAddToCart(product);
+    onAddToCart(product, event.currentTarget);
     setJustAdded(true);
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);

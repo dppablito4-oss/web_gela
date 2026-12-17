@@ -16,8 +16,8 @@ const EXAM_MAX_YEAR = Math.max(...UNHEVAL_EXAM_YEARS);
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'ubicacion-horario',
-    question: '¿Dónde queda Copias Gela y cómo recojo mi pedido?',
-    answer: `Estamos ubicados en ${STORE_CONFIG.pickupAddress}, Huánuco. Confirma la disponibilidad, el precio y el horario de recojo con la tienda antes de acercarte.`,
+    question: '¿Dónde queda Copias Gela y cuál es su horario de atención?',
+    answer: `Estamos ubicados en ${STORE_CONFIG.pickupAddress}, Huánuco. Atendemos ${STORE_CONFIG.hoursSummary}. Confirma la disponibilidad y tu hora de recojo por WhatsApp antes de acercarte.`,
   },
   {
     id: 'examenes-unheval',

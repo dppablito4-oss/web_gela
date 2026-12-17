@@ -16,7 +16,7 @@ interface ProductCarouselProps {
   pauseOnHover?: boolean;
   onToggleLike: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, sourceElement?: HTMLElement | null) => void;
   sectionClassName?: string;
   embedded?: boolean;
 }

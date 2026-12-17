@@ -31,12 +31,11 @@
   bottom: max(16px, env(safe-area-inset-bottom));
   z-index: calc(var(--z-header) + 1);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  max-width: min(620px, calc(100vw - 108px));
-  padding: 12px 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  max-width: min(400px, calc(100vw - 104px));
+  padding: 10px 14px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
@@ -45,24 +44,41 @@
 }
 
 .cookie-banner-text {
-  flex: 1 1 260px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.86rem;
-  line-height: 1.48;
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+
+.cookie-banner-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.cookie-banner-link:hover {
+  color: var(--ink);
 }
 
 .cookie-banner-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .cookie-banner-btn {
   min-height: 44px;
-  padding: 8px 14px;
-  font-size: 0.86rem;
+  padding: 6px 12px;
+  font-size: 0.82rem;
 }
 
 .legal-dialog,
@@ -282,15 +298,30 @@
 @media (max-width: 768px) {
   .cookie-banner {
     left: max(12px, env(safe-area-inset-left));
-    right: max(84px, calc(78px + env(safe-area-inset-right)));
+    right: max(84px, calc(76px + env(safe-area-inset-right)));
     bottom: max(12px, env(safe-area-inset-bottom));
     max-width: none;
-    padding: 12px 14px;
+    padding: 10px 12px;
+    gap: 8px;
   }
 
   .cookie-banner.has-mobile-sticky-bar {
     right: max(12px, env(safe-area-inset-right));
     bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .cookie-banner-text {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  .cookie-banner-actions {
+    gap: 6px;
+  }
+
+  .cookie-banner-btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
   }
 }
 

@@ -6,7 +6,7 @@ interface ProductGridProps {
   favoriteIds: string[];
   onToggleLike: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, sourceElement?: HTMLElement | null) => void;
 }
 
 export function ProductGrid({

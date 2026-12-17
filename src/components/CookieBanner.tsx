@@ -35,11 +35,10 @@ export function CookieBanner({ hasMobileStickyBar, onOpenCookiesPolicy }: Cookie
       aria-label="Aviso de cookies y almacenamiento local"
     >
       <p className="cookie-banner-text">
-        Usamos almacenamiento local necesario para tu carrito, favoritos y tema, y prevemos usar
-        Google Analytics para mejorar el catálogo. Revisa la{' '}
-        <button type="button" className="text-link" onClick={onOpenCookiesPolicy}>
-          Política de Cookies
-        </button>.
+        Usamos almacenamiento local necesario para tu carrito, favoritos y tema.{' '}
+        <button type="button" className="cookie-banner-link" onClick={onOpenCookiesPolicy}>
+          Ver Política de Cookies
+        </button>
       </p>
       <div className="cookie-banner-actions">
         <button

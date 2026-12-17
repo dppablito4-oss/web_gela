@@ -35,6 +35,7 @@ import type {
   ProductReview,
 } from './types/product';
 import { filterAndSortProducts } from './utils/filterProducts';
+import { triggerFlyToCart } from './utils/flyToCart';
 
 const STORAGE_SUFFIX = isSupabaseConfigured ? '-supabase' : '';
 const CART_STORAGE_KEY = `copias-gela-cart-v1${STORAGE_SUFFIX}`;
@@ -209,11 +210,21 @@ export default function App() {
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [cartAnnouncement, setCartAnnouncement] = useState('');
+  const [cartBumpTick, setCartBumpTick] = useState(0);
 
   const detailTriggerRef = useRef<{ element: HTMLElement; selector?: string } | null>(null);
   const cartTriggerRef = useRef<HTMLElement | null>(null);
-  const cartTriggerKindRef = useRef<'sticky' | 'floating' | 'header' | null>(null);
+  const cartTriggerKindRef = useRef<'sticky' | 'header' | null>(null);
+  const cartBumpTimerRef = useRef<number | null>(null);
   const searchShellRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (cartBumpTimerRef.current !== null) {
+        window.clearTimeout(cartBumpTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const shell = searchShellRef.current;
@@ -621,20 +632,43 @@ export default function App() {
     [navigateToSection],
   );
 
-  const upsertCartItem = useCallback((incoming: CartItem) => {
-    setCartItems((current) => {
-      const existingIndex = current.findIndex((item) => item.key === incoming.key);
-      if (existingIndex === -1) {
-        return [...current, incoming];
+  const upsertCartItem = useCallback(
+    (
+      incoming: CartItem,
+      options?: { animate?: boolean; sourceElement?: HTMLElement | null },
+    ) => {
+      setCartItems((current) => {
+        const existingIndex = current.findIndex((item) => item.key === incoming.key);
+        if (existingIndex === -1) {
+          return [...current, incoming];
+        }
+        return current.map((item, idx) =>
+          idx === existingIndex
+            ? { ...item, quantity: Math.min(99, item.quantity + incoming.quantity) }
+            : item,
+        );
+      });
+      setCartAnnouncement(`${incoming.name} agregado al pedido.`);
+
+      if (options?.animate !== false) {
+        const didFly = triggerFlyToCart({
+          imageSrc: incoming.image,
+          sourceElement: options?.sourceElement,
+        });
+        if (cartBumpTimerRef.current !== null) {
+          window.clearTimeout(cartBumpTimerRef.current);
+        }
+        cartBumpTimerRef.current = window.setTimeout(
+          () => {
+            setCartBumpTick((tick) => tick + 1);
+            cartBumpTimerRef.current = null;
+          },
+          didFly ? 460 : 0,
+        );
       }
-      return current.map((item, idx) =>
-        idx === existingIndex
-          ? { ...item, quantity: Math.min(99, item.quantity + incoming.quantity) }
-          : item,
-      );
-    });
-    setCartAnnouncement(`${incoming.name} agregado al pedido.`);
-  }, []);
+    },
+    [],
+  );
 
   const addProductToCart = useCallback(
     (
@@ -643,6 +677,7 @@ export default function App() {
       selectedSizeLabel?: string,
       priceOverride?: number,
       selectedColor?: ColorVariant,
+      sourceElement?: HTMLElement | null,
     ) => {
       if (!product.inStock) return;
       const standardOption = product.sizeOptions?.[0];
@@ -652,18 +687,21 @@ export default function App() {
       if (selectedColor) keyParts.push(selectedColor.id);
       const key = keyParts.join('::');
 
-      upsertCartItem({
-        key,
-        productId: product.id,
-        name: product.name,
-        categoryLabel: CATEGORY_MAP[product.category]?.label ?? product.category,
-        unitPrice: priceOverride ?? Math.max(0, product.price + (standardOption?.priceDelta ?? 0)),
-        unit: product.unit,
-        quantity,
-        image: product.image,
-        selectedColor,
-        selectedOption: chosenOption,
-      });
+      upsertCartItem(
+        {
+          key,
+          productId: product.id,
+          name: product.name,
+          categoryLabel: CATEGORY_MAP[product.category]?.label ?? product.category,
+          unitPrice: priceOverride ?? Math.max(0, product.price + (standardOption?.priceDelta ?? 0)),
+          unit: product.unit,
+          quantity,
+          image: product.image,
+          selectedColor,
+          selectedOption: chosenOption,
+        },
+        { sourceElement },
+      );
     },
     [upsertCartItem],
   );
@@ -722,7 +760,7 @@ export default function App() {
       const target = archivedCartItems.find((item) => item.key === key);
       if (!target) return;
       setArchivedCartItems((archived) => archived.filter((item) => item.key !== key));
-      upsertCartItem(target);
+      upsertCartItem(target, { animate: false });
     },
     [archivedCartItems, upsertCartItem],
   );
@@ -742,11 +780,9 @@ export default function App() {
       focused instanceof HTMLElement
         ? focused.classList.contains('mobile-home-sticky-btn')
           ? 'sticky'
-          : focused.classList.contains('floating-cart-btn')
-            ? 'floating'
-            : focused.classList.contains('header-cart-trigger')
-              ? 'header'
-              : null
+          : focused.classList.contains('header-cart-trigger')
+            ? 'header'
+            : null
         : null;
     setIsMobileFiltersOpen(false);
     setIsCartOpen(true);
@@ -767,10 +803,8 @@ export default function App() {
 
       const selectors = [
         triggerKind === 'sticky' ? '.mobile-home-sticky-btn' : null,
-        triggerKind === 'floating' ? '.floating-cart-btn' : null,
         triggerKind === 'header' ? '.header-cart-trigger' : null,
         '.mobile-home-sticky-btn',
-        '.floating-cart-btn',
         '.header-cart-trigger',
       ].filter((selector): selector is string => Boolean(selector));
 
@@ -808,6 +842,7 @@ export default function App() {
         sectionLinks={sectionLinks}
         isProductDetail={Boolean(activeProductId)}
         cartCount={cartCount}
+        cartBumpTick={cartBumpTick}
         onOpenCart={openCart}
         isFiltersOpen={isMobileFiltersOpen}
         activeFiltersCount={
@@ -849,7 +884,9 @@ export default function App() {
               onSelectCategory={handleFilterCategoryFromExternal}
               onSelectProduct={openProductDetail}
               onAddToCart={addProductToCart}
-              onQuickAddRelated={(product) => addProductToCart(product, 1)}
+              onQuickAddRelated={(product, sourceElement) =>
+                addProductToCart(product, 1, undefined, undefined, undefined, sourceElement)
+              }
               onOpenCart={openCart}
               onAddReview={addReview}
             />
@@ -880,9 +917,10 @@ export default function App() {
               products={featuredProducts}
               onHeroVisibilityChange={setIsHeroVisible}
               onNavigateSection={navigateToSection}
-              onAddToCart={addProductToCart}
+              onAddToCart={(product, quantity, selectedOption, priceOverride, sourceElement) =>
+                addProductToCart(product, quantity, selectedOption, priceOverride, undefined, sourceElement)
+              }
               onSelectProduct={openProductDetail}
-              onOpenCart={openCart}
             />
 
             <div
@@ -1025,7 +1063,9 @@ export default function App() {
                       favoriteIds={validFavoriteIds}
                       onToggleLike={toggleFavorite}
                       onSelectProduct={openProductDetail}
-                      onAddToCart={(product) => addProductToCart(product, 1)}
+                      onAddToCart={(product, sourceElement) =>
+                        addProductToCart(product, 1, undefined, undefined, undefined, sourceElement)
+                      }
                     />
                   ) : filters.onlyFavorites && validFavoriteIds.length === 0 ? (
                     <EmptyState
@@ -1064,7 +1104,9 @@ export default function App() {
                 pauseOnHover={true}
                 onToggleLike={toggleFavorite}
                 onSelectProduct={openProductDetail}
-                onAddToCart={(product) => addProductToCart(product, 1)}
+                onAddToCart={(product, sourceElement) =>
+                  addProductToCart(product, 1, undefined, undefined, undefined, sourceElement)
+                }
               />
             )}
 
@@ -1135,10 +1177,8 @@ export default function App() {
       />
 
       <FloatingActions
-        cartCount={cartCount}
         isCartOpen={isCartOpen}
         hasMobileStickyBar={Boolean(activeProduct) || (!activeProductId && !isHeroVisible)}
-        onOpenCart={openCart}
         onWhatsAppAction={handleWhatsAppAction}
       />
 

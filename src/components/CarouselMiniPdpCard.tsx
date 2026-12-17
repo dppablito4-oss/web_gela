@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { Product } from '../types/product';
 import { LikeButton } from './LikeButton';
@@ -12,7 +12,7 @@ interface CarouselMiniPdpCardProps {
   isLiked?: boolean;
   onToggleLike?: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, sourceElement?: HTMLElement | null) => void;
 }
 
 export function CarouselMiniPdpCard({
@@ -47,9 +47,9 @@ export function CarouselMiniPdpCard({
   const extraColorsCount = Math.max(0, colorList.length - visibleColors.length);
   const hasMetaRow = specTags.length > 0 || visibleColors.length > 0;
 
-  const handleQuickAdd = () => {
+  const handleQuickAdd = (event: MouseEvent<HTMLButtonElement>) => {
     if (soldOut) return;
-    onAddToCart(product);
+    onAddToCart(product, event.currentTarget);
     setJustAdded(true);
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);

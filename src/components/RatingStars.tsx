@@ -18,7 +18,7 @@ export function RatingStars({
     rating === undefined ||
     !Number.isFinite(rating) ||
     rating <= 0 ||
-    (showCount && reviewCount !== undefined && reviewCount <= 0)
+    (showCount && (reviewCount === undefined || reviewCount <= 0))
   ) {
     return null;
   }

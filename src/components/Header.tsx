@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScrollSpy } from '../hooks/useScrollSpy';
 import type { ThemeMode } from '../hooks/useTheme';
 import { StoreBrand } from './StoreBrand';
@@ -22,6 +22,7 @@ interface HeaderProps {
   sectionLinks: ScrollSpyLink[];
   isProductDetail: boolean;
   cartCount: number;
+  cartBumpTick?: number;
   onOpenCart: () => void;
   isFiltersOpen: boolean;
   activeFiltersCount: number;
@@ -36,6 +37,7 @@ export function Header({
   sectionLinks,
   isProductDetail,
   cartCount,
+  cartBumpTick = 0,
   onOpenCart,
   isFiltersOpen,
   activeFiltersCount,
@@ -45,6 +47,21 @@ export function Header({
   onToggleTheme,
 }: HeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
+  const [isCartBumping, setIsCartBumping] = useState(false);
+
+  useEffect(() => {
+    if (cartBumpTick <= 0) return;
+    setIsCartBumping(false);
+    let timeoutId = 0;
+    const rafId = window.requestAnimationFrame(() => {
+      setIsCartBumping(true);
+      timeoutId = window.setTimeout(() => setIsCartBumping(false), 520);
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (timeoutId) window.clearTimeout(timeoutId);
+    };
+  }, [cartBumpTick]);
   const activeSectionId = useScrollSpy(
     sectionLinks.map(({ id }) => id),
     !isProductDetail,
@@ -131,7 +148,7 @@ export function Header({
           </button>
 
           <button
-            className="header-cart-trigger"
+            className={`header-cart-trigger${isCartBumping ? ' is-bumping' : ''}`}
             type="button"
             aria-label={`Abrir carrito (${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'})`}
             title="Ver mi carrito"

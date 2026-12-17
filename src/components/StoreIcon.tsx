@@ -15,13 +15,17 @@ import {
   Copy,
   CreditCard,
   Diamond,
+  Database,
   Download,
   Files,
   Globe,
   GraduationCap,
   Heart,
+  Image as ImageIcon,
   LayoutGrid,
+  LogOut,
   MapPin,
+  Menu,
   MessageCircle,
   Minus,
   Moon,
@@ -47,6 +51,7 @@ import {
   Tag,
   Trash2,
   Truck,
+  Upload,
   X,
 } from 'lucide-react';
 
@@ -103,6 +108,11 @@ const iconComponents = {
   package: Package,
   layoutGrid: LayoutGrid,
   tag: Tag,
+  menu: Menu,
+  upload: Upload,
+  image: ImageIcon,
+  logOut: LogOut,
+  database: Database,
 } as const satisfies Record<string, LucideIcon>;
 
 export type StoreIconName = keyof typeof iconComponents;

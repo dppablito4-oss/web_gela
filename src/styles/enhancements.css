@@ -1069,90 +1069,6 @@
   text-decoration: underline;
 }
 
-/* Pull-to-refresh animado */
-.ptr-container {
-  position: relative;
-}
-
-.ptr-handle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 12px;
-  margin-bottom: 12px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--subtle);
-  font-size: 0.8rem;
-  cursor: grab;
-  user-select: none;
-}
-
-.ptr-trigger-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-quiet);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.ptr-trigger-btn:hover:not(:disabled) {
-  border-color: var(--accent-text);
-  color: var(--accent-text);
-}
-
-.ptr-trigger-btn.is-spinning svg {
-  animation: ptr-spin 800ms linear infinite;
-}
-
-.ptr-loader-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  opacity: 0;
-  transition:
-    height 200ms ease-out,
-    opacity 180ms ease-out;
-}
-
-.ptr-loader-slot.is-visible {
-  opacity: 1;
-  margin-bottom: 12px;
-}
-
-.ptr-loader-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 16px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-card);
-}
-
-.ptr-loader-slot.is-refreshing .ptr-orbital-svg {
-  animation: ptr-spin 720ms linear infinite;
-}
-
-@keyframes ptr-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Empty State con ilustración */
 .empty-state-svg {
   color: var(--ink);
@@ -1463,7 +1379,7 @@
   line-height: 1.6;
 }
 
-/* Cart Drawer 420px + Barra envío gratis + Swipe items + Footer sticky */
+/* Carrito con acciones deslizables y subtotal fijo */
 .drawer-panel {
   width: min(420px, 100%);
   animation: drawer-slide-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1476,51 +1392,6 @@
   to {
     transform: translateX(0);
   }
-}
-
-.shipping-progress-card {
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.shipping-progress-card.is-unlocked {
-  border-color: var(--status-success-ink);
-  background: var(--status-success-bg);
-}
-
-.shipping-progress-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.shipping-progress-card.is-unlocked .shipping-progress-head {
-  color: var(--status-success-ink);
-}
-
-.shipping-progress-track {
-  height: 7px;
-  margin-top: 9px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--surface-quiet);
-}
-
-.shipping-progress-fill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--accent-fill);
-  transition: width 280ms ease-out;
-}
-
-.shipping-progress-card.is-unlocked .shipping-progress-fill {
-  background: #16a34a;
 }
 
 .cart-list-toolbar {
@@ -1875,15 +1746,12 @@
   background: #1ebe5a;
 }
 
-/* Fat Footer: Newsletter, iconos sociales, 4 columnas, legal + dev pablitodp */
+/* Pie de página */
 .fat-footer {
   padding-block: clamp(40px, 5vw, 64px) clamp(26px, 3.5vw, 38px);
 }
 
 .footer-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 28px 40px;
   padding-bottom: 32px;
   border-bottom: 1px solid var(--line);
 }
@@ -1898,73 +1766,6 @@
   max-width: 44ch;
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-.footer-socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.footer-social-btn {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1px solid var(--control-border);
-  border-radius: 50%;
-  background: var(--page);
-  color: var(--ink);
-}
-
-.footer-social-btn:hover {
-  border-color: var(--accent-text);
-  color: var(--accent-text);
-  background: var(--brand-crimson-soft);
-}
-
-.footer-newsletter-box {
-  padding: 20px 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--page);
-}
-
-.footer-newsletter-box h3 {
-  font-size: 1.12rem;
-}
-
-.footer-newsletter-box p {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.footer-newsletter-form {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.footer-newsletter-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.footer-newsletter-btn {
-  flex-shrink: 0;
-}
-
-.footer-newsletter-msg {
-  margin-top: 8px;
-  color: var(--status-success-ink);
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.footer-newsletter-msg.is-error {
-  color: var(--status-danger-ink);
 }
 
 .footer-columns {
@@ -2124,11 +1925,13 @@
     width: min(330px, 88vw);
     overflow-y: auto;
     border-radius: 0;
+    visibility: hidden;
     transform: translateX(-105%);
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .facets-sidebar.is-mobile-open {
+    visibility: visible;
     transform: translateX(0);
   }
 
@@ -2143,8 +1946,7 @@
   }
 
   .showcase-grid,
-  .faq-layout,
-  .footer-top {
+  .faq-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -2714,7 +2516,6 @@
 .facet-size-chip,
 .removable-filter-chip,
 .active-chips-clear,
-.ptr-trigger-btn,
 .archived-restore-btn,
 .archived-delete-btn,
 .pdp-breadcrumb a,
@@ -2801,11 +2602,6 @@
     width: 100%;
   }
 
-  .footer-newsletter-form {
-    flex-direction: column;
-    gap: 10px;
-  }
-
   .footer-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px 14px;
@@ -2822,8 +2618,6 @@
   .marquee-track,
   .like-btn.is-bouncing .like-btn-heart,
   .like-particle,
-  .ptr-trigger-btn.is-spinning svg,
-  .ptr-loader-slot.is-refreshing .ptr-orbital-svg,
   .drawer-panel,
   .page-transition-panel,
   .hero-gradient-fallback,
@@ -2838,7 +2632,6 @@
   .swipe-item-surface,
   .facet-chevron,
   .facets-sidebar,
-  .shipping-progress-fill,
   .carousel-dot::after,
   .product-image.is-loaded {
     transition: none !important;

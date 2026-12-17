@@ -28,7 +28,6 @@ interface CartDrawerProps {
   onClearCart: () => void;
 }
 
-const FREE_SHIPPING_THRESHOLD = 50;
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -60,7 +59,6 @@ export function CartDrawer({
     setCreatedAt(new Date());
     setStatusMessage('');
 
-    const previouslyFocused = document.activeElement as HTMLElement | null;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeButtonRef.current?.focus();
@@ -75,7 +73,7 @@ export function CartDrawer({
       if (event.key === 'Tab' && panelRef.current) {
         const focusable = Array.from(
           panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        );
+        ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
@@ -94,7 +92,6 @@ export function CartDrawer({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
-      previouslyFocused?.focus({ preventScroll: true });
     };
   }, [isOpen, onClose]);
 
@@ -103,10 +100,6 @@ export function CartDrawer({
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items],
   );
-
-  const shippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - total);
-  const shippingProgress = Math.min(100, (total / FREE_SHIPPING_THRESHOLD) * 100);
-  const freeShippingUnlocked = total >= FREE_SHIPPING_THRESHOLD && total > 0;
 
   const ticketPayload = useMemo(
     () => ({
@@ -136,7 +129,7 @@ export function CartDrawer({
     if (!ticketSvg) return;
     try {
       await downloadTicketAsPng(ticketSvg, `ticket-${orderCode.toLowerCase()}.png`);
-      setStatusMessage('Ticket PNG descargado. Puedes adjuntarlo en tu mensaje de WhatsApp.');
+      setStatusMessage('Ticket PNG descargado.');
     } catch {
       downloadSvgFile(ticketSvg, `ticket-${orderCode.toLowerCase()}.svg`);
       setStatusMessage('Ticket SVG descargado correctamente.');
@@ -149,12 +142,7 @@ export function CartDrawer({
     setStatusMessage('Ticket SVG descargado correctamente.');
   };
 
-  const handleSendWhatsApp = async () => {
-    if (items.length === 0) return;
-    await handleDownloadPng();
-    const url = buildWhatsAppOrderUrl(ticketPayload);
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
+  const whatsAppOrderUrl = items.length > 0 ? buildWhatsAppOrderUrl(ticketPayload) : undefined;
 
   return (
     <div
@@ -194,39 +182,12 @@ export function CartDrawer({
 
         {/* 2. Contenido scrollable */}
         <div className="drawer-body">
-          {/* Barra de progreso de envío gratis local */}
-          <div className={`shipping-progress-card${freeShippingUnlocked ? ' is-unlocked' : ''}`}>
-            <div className="shipping-progress-head">
-              <StoreIcon name="truck" size={17} />
-              <span>
-                {items.length === 0
-                  ? `Envío gratis local desde ${formatPrice(FREE_SHIPPING_THRESHOLD)} (recojo en tienda siempre gratis)`
-                  : freeShippingUnlocked
-                    ? '¡Desbloqueaste envío gratis en Huánuco!'
-                    : `Te faltan ${formatPrice(shippingRemaining)} para envío gratis local`}
-              </span>
-            </div>
-            <div
-              className="shipping-progress-track"
-              role="progressbar"
-              aria-label="Progreso hacia envío gratis"
-              aria-valuenow={Math.round(shippingProgress)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="shipping-progress-fill"
-                style={{ width: `${shippingProgress}%` }}
-              />
-            </div>
-          </div>
-
           {items.length === 0 ? (
             <EmptyState
               variant="cart"
               className="drawer-empty"
               title="Tu pedido está vacío"
-              description="Agrega útiles escolares, papelería o exámenes UNHEVAL para generar tu ticket visual y coordinar por WhatsApp."
+              description="Agrega útiles escolares, papelería o exámenes UNHEVAL para preparar tu lista y generar un ticket."
               actionLabel="Explorar catálogo"
               onAction={onClose}
             />
@@ -387,22 +348,27 @@ export function CartDrawer({
               <span>Subtotal estimado</span>
               <strong>{formatPrice(total)}</strong>
             </div>
-            <Magnet
-              padding={80}
-              maxOffset={8}
-              magnetStrength={4}
-              spring={{ stiffness: 180, damping: 16, mass: 1 }}
-              wrapperClassName="magnet-wrap magnet-wrap-block"
-            >
-              <button
-                type="button"
-                className="button button-primary drawer-checkout-btn"
-                onClick={handleSendWhatsApp}
+            {whatsAppOrderUrl ? (
+              <Magnet
+                padding={80}
+                maxOffset={8}
+                magnetStrength={4}
+                spring={{ stiffness: 180, damping: 16, mass: 1 }}
+                wrapperClassName="magnet-wrap magnet-wrap-block"
               >
-                <StoreIcon name="whatsapp" size={18} />
-                <span>Finalizar por WhatsApp · {formatPrice(total)}</span>
-              </button>
-            </Magnet>
+                <a
+                  className="button button-primary drawer-checkout-btn"
+                  href={whatsAppOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <StoreIcon name="whatsapp" size={18} />
+                  Consultar pedido por WhatsApp
+                </a>
+              </Magnet>
+            ) : (
+              <p className="drawer-subtitle">Consulta disponibilidad y precios en mostrador.</p>
+            )}
           </div>
         )}
       </div>

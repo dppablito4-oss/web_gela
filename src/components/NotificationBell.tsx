@@ -14,21 +14,21 @@ interface NoticeItem {
 const STORE_NOTICES: NoticeItem[] = [
   {
     id: 'unheval-2026',
-    title: 'Exámenes UNHEVAL 2026 disponibles',
-    detail: 'Compilados impresos del 2020 al 2026 para las cinco áreas de postulación.',
+    title: 'Compilados de exámenes UNHEVAL',
+    detail: 'Explora las opciones por año, área y modalidad.',
     actionType: 'section',
     target: 'servicios',
   },
   {
     id: 'nuevos-utiles',
-    title: 'Nuevos ingresos en tienda',
-    detail: 'Cuaderno espiral A4, Libreta cosida A5 y Mochila escolar ya disponibles.',
+    title: 'Novedades del catálogo',
+    detail: 'Explora la selección de cuadernos, libretas y mochilas.',
     actionType: 'new',
   },
   {
-    id: 'envio-huanuco',
-    title: 'Envío gratis en Huánuco desde S/ 50',
-    detail: 'Arma tu lista o recoge en mostrador sin costo frente a la UNHEVAL.',
+    id: 'catalogo-referencial',
+    title: 'Catálogo de muestra',
+    detail: 'Consulta precios y disponibilidad con la tienda antes de coordinar el recojo.',
     actionType: 'catalog',
   },
 ];

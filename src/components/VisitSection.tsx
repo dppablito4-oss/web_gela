@@ -1,4 +1,4 @@
-import { STORE_CONFIG } from '../config/store';
+import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { STOREFRONT } from '../data/storefront';
 import { StoreIcon } from './StoreIcon';
 
@@ -8,10 +8,9 @@ interface VisitSectionProps {
 }
 
 export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
-  const whatsappPhone = STORE_CONFIG.whatsappNumber.replace(/\D/g, '');
-  const generalWhatsAppUrl = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+  const generalWhatsAppUrl = getWhatsAppUrl(
     `Hola ${STORE_CONFIG.name}, quiero consultar disponibilidad de productos y servicios en mostrador.`,
-  )}`;
+  );
 
   return (
     <section id="visitanos" className="visit-section" aria-labelledby="visit-heading">
@@ -39,7 +38,9 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
               <div>
                 <strong>Genera tu ticket</strong>
                 <p>
-                  Revisa el resumen en tu pedido y envíalo por WhatsApp para confirmar stock.
+                  {generalWhatsAppUrl
+                    ? 'Envía tu consulta por WhatsApp y espera la confirmación de la tienda.'
+                    : 'Guarda tu lista y consulta la disponibilidad en mostrador.'}
                 </p>
               </div>
             </li>
@@ -56,27 +57,28 @@ export function VisitSection({ cartCount, onOpenCart }: VisitSectionProps) {
 
         <div className="visit-payments-panel">
           <div className="visit-payments-head">
-            <StoreIcon name="whatsapp" size={20} />
+            <StoreIcon name="pin" size={20} />
             <h3>Atención directa en mostrador</h3>
           </div>
           <p className="visit-payments-note">
-            ¿Buscas un texto, lista escolar completa o compilado específico? Consúltanos por
-            WhatsApp o prepara tu ticket desde el pedido.
+            Prepara tu lista de útiles o consulta por un compilado específico.
           </p>
 
           <div className="visit-actions">
             <button type="button" className="button button-primary" onClick={onOpenCart}>
               {cartCount > 0 ? `Abrir mi pedido (${cartCount})` : 'Abrir mi pedido'}
             </button>
-            <a
-              className="button button-ghost"
-              href={generalWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <StoreIcon name="whatsapp" size={18} brand />
-              <span>Consultar por WhatsApp</span>
-            </a>
+            {generalWhatsAppUrl && (
+              <a
+                className="button button-ghost"
+                href={generalWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <StoreIcon name="whatsapp" size={18} brand />
+                <span>Consultar por WhatsApp</span>
+              </a>
+            )}
           </div>
         </div>
       </div>

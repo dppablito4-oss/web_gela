@@ -25,7 +25,7 @@ export function MobileStickyCtaBar({
         <strong>
           {cartCount > 0 ? `Tu pedido (${cartCount})` : 'Útiles y exámenes UNHEVAL'}
         </strong>
-        <span>Recojo sin colas frente a la UNHEVAL</span>
+        <span>Recojo en mostrador frente a la UNHEVAL</span>
       </div>
 
       {cartCount > 0 ? (

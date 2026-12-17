@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import {
   CATALOG_COLOR_FACETS,
@@ -35,11 +35,21 @@ export function FacetedFiltersSidebar({
   onMaxPriceChange,
   onReset,
 }: FacetedFiltersSidebarProps) {
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
   const [openGroups, setOpenGroups] = useState({
     size: true,
     color: true,
     price: true,
   });
+
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const trigger = document.activeElement;
+    mobileCloseRef.current?.focus();
+    return () => {
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+    };
+  }, [isMobileOpen]);
 
   const toggleGroup = (group: 'size' | 'color' | 'price') => {
     setOpenGroups((prev) => ({ ...prev, [group]: !prev[group] }));
@@ -61,6 +71,26 @@ export function FacetedFiltersSidebar({
       <aside
         className={`facets-sidebar${isMobileOpen ? ' is-mobile-open' : ''}`}
         aria-label="Filtros facetados del catálogo"
+        onKeyDown={(event) => {
+          if (!isMobileOpen || !mobileCloseRef.current?.getClientRects().length) return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            onCloseMobile();
+          }
+          if (event.key !== 'Tab') return;
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled])',
+          )).filter((element) => element.getClientRects().length > 0);
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
       >
         <div className="facets-head">
           <div className="facets-title-wrap">
@@ -82,6 +112,7 @@ export function FacetedFiltersSidebar({
               </button>
             )}
             <button
+              ref={mobileCloseRef}
               type="button"
               className="dialog-close facets-mobile-close"
               onClick={onCloseMobile}

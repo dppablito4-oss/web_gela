@@ -15,8 +15,6 @@ import { PageTransitionOverlay, type PageTransitionPhase } from './components/Pa
 import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
-import { ProductGridSkeleton } from './components/ProductGridSkeleton';
-import { PullToRefresh } from './components/PullToRefresh';
 import { ScrollShowcase } from './components/ScrollShowcase';
 import { ServicesSection } from './components/ServicesSection';
 import { StatsStrip } from './components/StatsStrip';
@@ -92,8 +90,12 @@ function getProductIdFromHash(): string | null {
   if (typeof window === 'undefined') return null;
   const hash = window.location.hash;
   if (!hash.startsWith(PRODUCT_HASH_PREFIX)) return null;
-  const id = decodeURIComponent(hash.slice(PRODUCT_HASH_PREFIX.length));
-  return DEMO_PRODUCTS.some((p) => p.id === id) ? id : null;
+  try {
+    const id = decodeURIComponent(hash.slice(PRODUCT_HASH_PREFIX.length));
+    return DEMO_PRODUCTS.some((p) => p.id === id) ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 function scrollToSection(sectionId: string) {
@@ -126,12 +128,13 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [isHeroVisible, setIsHeroVisible] = useState(true);
-  const [isCatalogRefreshing, setIsCatalogRefreshing] = useState(false);
   const [cartAnnouncement, setCartAnnouncement] = useState('');
   const [transitionPhase, setTransitionPhase] = useState<PageTransitionPhase>('idle');
 
   const transitionTimerInRef = useRef<number | null>(null);
   const transitionTimerOutRef = useRef<number | null>(null);
+  const detailTriggerRef = useRef<{ element: HTMLElement; selector?: string } | null>(null);
+  const cartTriggerRef = useRef<HTMLElement | null>(null);
 
   const activeSectionId = useScrollSpy(SECTION_IDS, !activeProductId);
 
@@ -189,8 +192,9 @@ export default function App() {
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
+      setTransitionPhase('idle');
       swapView();
-      afterReveal?.();
+      if (afterReveal) window.requestAnimationFrame(afterReveal);
       return;
     }
 
@@ -205,6 +209,10 @@ export default function App() {
       }, 300);
     }, 300);
   }, []);
+
+  useEffect(() => {
+    if (activeProductId) document.getElementById('pdp-title')?.focus({ preventScroll: true });
+  }, [activeProductId]);
 
   const enrichedProducts = useMemo<Product[]>(() => {
     return DEMO_PRODUCTS.map((product) => {
@@ -323,6 +331,17 @@ export default function App() {
 
   const openProductDetail = useCallback(
     (product: Product) => {
+      const focused = document.activeElement;
+      if (!activeProductId && focused instanceof HTMLElement) {
+        const section = focused.parentElement?.closest('[id]');
+        const trigger = focused.dataset.productTrigger;
+        detailTriggerRef.current = {
+          element: focused,
+          selector: section && trigger
+            ? `#${CSS.escape(section.id)} [data-product-trigger="${CSS.escape(trigger)}"]`
+            : undefined,
+        };
+      }
       runPageTransition(() => {
         setActiveProductId(product.id);
         const targetHash = `${PRODUCT_HASH_PREFIX}${encodeURIComponent(product.id)}`;
@@ -332,8 +351,34 @@ export default function App() {
         window.scrollTo({ top: 0 });
       });
     },
-    [runPageTransition],
+    [activeProductId, runPageTransition],
   );
+
+  const closeProductDetail = useCallback(() => {
+    runPageTransition(() => {
+      setActiveProductId(null);
+      window.history.replaceState(null, '', '#catalogo');
+    }, () => {
+      const trigger = detailTriggerRef.current;
+      detailTriggerRef.current = null;
+      const target = trigger?.element.isConnected && trigger.element !== document.body
+        ? trigger.element
+        : trigger?.selector && document.querySelector<HTMLElement>(trigger.selector);
+      if (target) target.focus();
+      else scrollToSection('catalogo');
+    });
+  }, [runPageTransition]);
+
+  useEffect(() => {
+    if (!activeProductId || isCartOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      closeProductDetail();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeProductId, isCartOpen, closeProductDetail]);
 
   const navigateToSection = useCallback(
     (sectionId: string) => {
@@ -500,6 +545,22 @@ export default function App() {
     setCartItems([]);
   }, []);
 
+  const openCart = useCallback(() => {
+    const focused = document.activeElement;
+    cartTriggerRef.current = focused instanceof HTMLElement ? focused : null;
+    setIsCartOpen(true);
+  }, []);
+
+  const closeCart = useCallback(() => {
+    setIsCartOpen(false);
+    window.requestAnimationFrame(() => {
+      const trigger = cartTriggerRef.current;
+      cartTriggerRef.current = null;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>('.floating-cart-btn')?.focus({ preventScroll: true });
+    });
+  }, []);
+
   return (
     <div id="inicio" className="app-shell">
       <a
@@ -544,13 +605,13 @@ export default function App() {
             favoriteIds={favoriteIds}
             isCartOpen={isCartOpen}
             onToggleLike={toggleFavorite}
-            onBack={() => navigateToSection('catalogo')}
+            onBack={closeProductDetail}
             onGoHome={() => navigateToSection('inicio')}
             onSelectCategory={handleFilterCategoryFromExternal}
             onSelectProduct={openProductDetail}
             onAddToCart={addProductToCart}
             onQuickAddRelated={(product) => addProductToCart(product, 1)}
-            onOpenCart={() => setIsCartOpen(true)}
+            onOpenCart={openCart}
             onAddReview={addReview}
           />
         ) : (
@@ -562,7 +623,6 @@ export default function App() {
               id="destacados"
               headingId="featured-carousel-heading"
               title="Selección del mostrador"
-              subtitle="Los artículos escolares y universitarios más buscados esta semana frente a la UNHEVAL."
               products={featuredProducts}
               favoriteIds={favoriteIds}
               onToggleLike={toggleFavorite}
@@ -585,8 +645,8 @@ export default function App() {
                       Catálogo de librería y útiles
                     </h2>
                     <p>
-                      Filtra por categoría, formato, color o precio y guarda tus favoritos sin
-                      crear cuenta.
+                      Precios, fotos y disponibilidad referenciales. Confirma con la tienda antes
+                      de coordinar el recojo.
                     </p>
                   </div>
                 </div>
@@ -679,43 +739,34 @@ export default function App() {
                       onResetAll={resetFilters}
                     />
 
-                    <PullToRefresh
-                      onRefreshingChange={setIsCatalogRefreshing}
-                      onRefresh={() =>
-                        setCartAnnouncement('Disponibilidad del catálogo actualizada.')
-                      }
-                    >
-                      {isCatalogRefreshing ? (
-                        <ProductGridSkeleton count={6} />
-                      ) : products.length > 0 ? (
-                        <ProductGrid
-                          products={products}
-                          favoriteIds={favoriteIds}
-                          onToggleLike={toggleFavorite}
-                          onSelectProduct={openProductDetail}
-                          onAddToCart={(product) => addProductToCart(product, 1)}
-                        />
-                      ) : filters.onlyFavorites ? (
-                        <EmptyState
-                          variant="favorites"
-                          title="Aún no tienes productos guardados"
-                          description="Toca el ícono de corazón en cualquier artículo para guardarlo aquí en tu navegador sin necesidad de cuenta."
-                          actionLabel="Ver todo el catálogo"
-                          onAction={resetFilters}
-                        />
-                      ) : (
-                        <EmptyState
-                          variant="search"
-                          title="No encontramos productos con esos filtros"
-                          description="Prueba limpiar los filtros de tamaño, color o precio para explorar todo el surtido de Copias Gela."
-                          actionLabel="Limpiar filtros"
-                          onAction={() => {
-                            resetFilters();
-                            navigateToSection('catalogo');
-                          }}
-                        />
-                      )}
-                    </PullToRefresh>
+                    {products.length > 0 ? (
+                      <ProductGrid
+                        products={products}
+                        favoriteIds={favoriteIds}
+                        onToggleLike={toggleFavorite}
+                        onSelectProduct={openProductDetail}
+                        onAddToCart={(product) => addProductToCart(product, 1)}
+                      />
+                    ) : filters.onlyFavorites && favoriteIds.length === 0 ? (
+                      <EmptyState
+                        variant="favorites"
+                        title="Aún no tienes productos guardados"
+                        description="Toca el ícono de corazón en cualquier artículo para guardarlo aquí en tu navegador sin necesidad de cuenta."
+                        actionLabel="Ver todo el catálogo"
+                        onAction={resetFilters}
+                      />
+                    ) : (
+                      <EmptyState
+                        variant="search"
+                        title="No encontramos productos con esos filtros"
+                        description="Prueba limpiar los filtros de tamaño, color o precio para explorar todo el surtido de Copias Gela."
+                        actionLabel="Limpiar filtros"
+                        onAction={() => {
+                          resetFilters();
+                          navigateToSection('catalogo');
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
               </section>
@@ -732,12 +783,12 @@ export default function App() {
 
             <ServicesSection
               onAddExamToCart={upsertCartItem}
-              onOpenCart={() => setIsCartOpen(true)}
+              onOpenCart={openCart}
             />
 
             <FaqSection />
 
-            <VisitSection cartCount={cartCount} onOpenCart={() => setIsCartOpen(true)} />
+            <VisitSection cartCount={cartCount} onOpenCart={openCart} />
           </>
         )}
       </main>
@@ -746,28 +797,28 @@ export default function App() {
         onNavigateSection={navigateToSection}
         onSelectCategory={handleFilterCategoryFromExternal}
         onFilterFavorites={handleFilterFavorites}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={openCart}
       />
 
       <FloatingActions
         cartCount={cartCount}
         isCartOpen={isCartOpen}
         hasMobileStickyBar={Boolean(activeProduct) || !isHeroVisible}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={openCart}
       />
 
       <MobileStickyCtaBar
         visible={!activeProduct && !isHeroVisible && !isCartOpen}
         cartCount={cartCount}
         onExploreCatalog={() => navigateToSection('catalogo')}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={openCart}
       />
 
       <CartDrawer
         isOpen={isCartOpen}
         items={cartItems}
         archivedItems={archivedCartItems}
-        onClose={() => setIsCartOpen(false)}
+        onClose={closeCart}
         onUpdateQuantity={updateCartQuantity}
         onArchiveItem={archiveCartItem}
         onRestoreArchivedItem={restoreArchivedItem}

@@ -120,7 +120,7 @@ export function ProductDetailPage({
     const author = reviewAuthor.trim();
     const comment = reviewComment.trim();
     if (!author || !comment) {
-      setReviewError('Escribe tu nombre y un breve comentario para publicar la reseña.');
+      setReviewError('Escribe tu nombre y un breve comentario para guardar la reseña.');
       setReviewSuccess(false);
       return;
     }
@@ -226,7 +226,7 @@ export function ProductDetailPage({
               <strong aria-current="page">{product.name}</strong>
             </nav>
 
-            <h1 id="pdp-title" className="pdp-title">
+            <h1 id="pdp-title" className="pdp-title" tabIndex={-1}>
               {product.name}
             </h1>
 
@@ -420,7 +420,7 @@ export function ProductDetailPage({
                 <div>
                   <h2 id="pdp-reviews-heading">Reseñas</h2>
                   <p className="pdp-reviews-note">
-                    Las valoraciones iniciales son de muestra; puedes publicar tu propia opinión.
+                    Las valoraciones iniciales son de muestra. Tu reseña se guarda en este navegador.
                   </p>
                 </div>
                 <RatingStars
@@ -501,12 +501,12 @@ export function ProductDetailPage({
 
                 {reviewSuccess && (
                   <p className="ticket-status" role="status">
-                    Reseña publicada correctamente.
+                    Reseña guardada en este navegador.
                   </p>
                 )}
 
                 <button type="submit" className="button button-ghost">
-                  Publicar reseña
+                  Guardar reseña
                 </button>
               </form>
             </section>

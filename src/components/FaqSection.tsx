@@ -12,7 +12,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'ubicacion-horario',
     question: '¿Dónde queda Copias Gela y cómo recojo mi pedido?',
-    answer: `Estamos ubicados en ${STORE_CONFIG.pickupAddress}, Huánuco. Una vez que armas tu lista aquí y envías tu ticket por WhatsApp, preparamos tus útiles o exámenes para que los recojas directo en mostrador sin colas.`,
+    answer: `Estamos ubicados en ${STORE_CONFIG.pickupAddress}, Huánuco. Confirma la disponibilidad, el precio y el horario de recojo con la tienda antes de acercarte.`,
   },
   {
     id: 'examenes-unheval',
@@ -25,12 +25,6 @@ const FAQ_ITEMS: FaqItem[] = [
     question: '¿Realizan impresiones digitales desde USB o escaneo?',
     answer:
       'No. Nuestro servicio en mostrador es exclusivamente de fotocopias en blanco y negro o a color, además de espiralados y anillados con tapas transparentes o de colores según el grosor del documento.',
-  },
-  {
-    id: 'envio-local',
-    question: '¿Cómo funciona el envío local gratis y el recojo en tienda?',
-    answer:
-      'El recojo presencial frente a la UNHEVAL siempre es gratuito sin monto mínimo. Para entregas locales coordinadas en Huánuco urbano, los pedidos desde S/ 50.00 desbloquean envío gratis automáticamente en el panel del pedido.',
   },
   {
     id: 'favoritos-navegador',

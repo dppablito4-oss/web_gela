@@ -70,7 +70,7 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
           id="hero-heading"
           tag="h1"
           className="hero-heading"
-          text="Útiles, copias y exámenes UNHEVAL listos para recoger sin colas."
+          text="Útiles, copias y exámenes UNHEVAL en Huánuco"
           splitType="words"
           mask={true}
           effect="rise"
@@ -84,8 +84,7 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
         />
 
         <p className="hero-description">
-          Para escolares, postulantes y universitarios en Huánuco: arma tu pedido desde la web con
-          precios claros y recógelo preparado en mostrador.
+          Explora el catálogo, arma tu lista y consulta disponibilidad para recoger en tienda.
         </p>
 
         <div className="hero-actions">

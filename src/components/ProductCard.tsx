@@ -102,6 +102,7 @@ export function ProductCard({
           <button
             className="product-title"
             type="button"
+            data-product-trigger={product.id}
             onClick={() => onSelectProduct(product)}
           >
             {product.name}

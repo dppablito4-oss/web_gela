@@ -161,6 +161,7 @@ export function ScrollShowcase({
               <button
                 type="button"
                 className="button button-ghost"
+                data-product-trigger={product.id}
                 onClick={() => onSelectProduct(product)}
               >
                 <span>Ver detalle completo</span>

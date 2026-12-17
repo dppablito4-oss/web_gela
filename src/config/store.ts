@@ -6,6 +6,8 @@ export interface PaymentMethodOption {
   hint: string;
 }
 
+const whatsappNumber = String(import.meta.env.VITE_WHATSAPP_NUMBER ?? '').trim();
+
 export const STORE_CONFIG = {
   name: 'Copias Gela',
   tagline: 'Librería y centro de fotocopiado',
@@ -13,8 +15,12 @@ export const STORE_CONFIG = {
   pickupNote: 'Recojo exclusivo en tienda (frente a la UNHEVAL).',
   paymentRestrictionNote:
     'Medios de pago aceptados: Efectivo, Yape o Plin.',
-  whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) || '51918165428',
 };
+
+export function getWhatsAppUrl(message: string): string | undefined {
+  if (!/^[1-9]\d{6,14}$/.test(whatsappNumber)) return undefined;
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
 
 export const PAYMENT_METHODS: PaymentMethodOption[] = [
   {

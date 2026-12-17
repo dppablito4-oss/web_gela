@@ -10,10 +10,6 @@
   overscroll-behavior: contain;
 }
 
-.cms-dialog--editor {
-  width: min(68rem, calc(100% - 2rem));
-}
-
 .cms-dialog::backdrop {
   background: rgb(10 16 18 / 72%);
 }
@@ -265,7 +261,7 @@
   font-size: 1.25rem;
 }
 
-.cms-menu-btn {
+.cms-topbar .cms-menu-btn {
   display: none;
 }
 
@@ -444,7 +440,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .cms-menu-btn {
+  .cms-topbar .cms-menu-btn {
     display: inline-grid;
   }
 

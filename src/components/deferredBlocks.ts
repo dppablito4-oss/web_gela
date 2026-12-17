@@ -28,7 +28,22 @@ export function isDeferredSectionId(id: string): boolean {
 export async function revealDeferredSections(): Promise<void> {
   window.dispatchEvent(new Event(REVEAL_DEFERRED_EVENT));
   await Promise.all([loadServices(), loadFaq(), loadVisit()]);
-  await new Promise<void>((resolve) =>
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())),
-  );
+
+  await new Promise<void>((resolve) => {
+    let frames = 0;
+    const check = () => {
+      const allMounted = DEFERRED_SECTION_IDS.every(
+        (id) => document.getElementById(id)?.tagName === 'SECTION',
+      );
+      if (allMounted || frames >= 40) {
+        resolve();
+        return;
+      }
+      frames += 1;
+      window.requestAnimationFrame(check);
+    };
+    window.requestAnimationFrame(check);
+  });
+
+  window.dispatchEvent(new Event('scroll'));
 }

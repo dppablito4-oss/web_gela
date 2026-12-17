@@ -3489,7 +3489,7 @@
 }
 
 .section-skeleton-services {
-  min-height: clamp(560px, 62vw, 780px);
+  min-height: clamp(680px, 64vw, 880px);
 }
 
 .section-skeleton-faq {

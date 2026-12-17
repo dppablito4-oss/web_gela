@@ -58,11 +58,6 @@ h3 {
   font-family: var(--font-display);
 }
 
-section[id],
-main [id] {
-  scroll-margin-top: calc(var(--store-header-height, 76px) + 16px);
-}
-
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

@@ -93,6 +93,8 @@ export function AdminCmsModal({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
+    const previousFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog.showModal();
@@ -101,8 +103,13 @@ export function AdminCmsModal({
     return () => {
       dialog.close();
       document.body.style.overflow = originalOverflow;
+      if (previousFocused?.isConnected) previousFocused.focus({ preventScroll: true });
     };
   }, []);
+
+  useEffect(() => {
+    if (canEdit) closeButtonRef.current?.focus();
+  }, [canEdit]);
 
   const productsInCategory = useMemo(
     () => products.filter((item) => item.category === selectedCategory),
@@ -438,6 +445,7 @@ export function AdminCmsModal({
                       placeholder="https://… o sube una foto"
                     />
                     <ImageUploader
+                      key={draft.id}
                       inputId="cms-image-file"
                       disabled={saving}
                       onUploaded={(url) => setDraft((prev) => ({ ...prev, image: url }))}

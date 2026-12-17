@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STOREFRONT } from '../data/storefront';
 import type { ThemeMode } from '../hooks/useTheme';
-import { HeroShaderBackdrop, LiquidMetalCtaFrame } from './PaperShaders';
+import { HeroShaderBackdrop, LiquidMetalCtaFrame, supportsAcceleratedWebGL } from './PaperShaders';
 import Magnet from './reactbits/Magnet';
 import SplitText from './reactbits/SplitText';
 import { StoreIcon } from './StoreIcon';
@@ -13,26 +13,27 @@ interface HeroProps {
 
 export function Hero({ onHeroVisibilityChange }: HeroProps) {
   const heroRef = useRef<HTMLElement | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [canAnimateShaders, setCanAnimateShaders] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!mq) return;
-    setPrefersReducedMotion(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setPrefersReducedMotion(event.matches);
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setCanAnimateShaders(!mq.matches && supportsAcceleratedWebGL());
+    onChange();
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
     const section = heroRef.current;
-    if (!section || !onHeroVisibilityChange) return;
+    if (!section) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (entry) {
-          onHeroVisibilityChange(entry.isIntersecting);
+          setIsVisible(entry.isIntersecting);
+          onHeroVisibilityChange?.(entry.isIntersecting);
         }
       },
       { threshold: 0.08 },
@@ -56,7 +57,7 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
         />
       </div>
 
-      <HeroShaderBackdrop paused={prefersReducedMotion} />
+      <HeroShaderBackdrop enabled={canAnimateShaders && isVisible} />
 
       <div className="hero-scrim" aria-hidden="true" />
 
@@ -95,7 +96,7 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
             spring={{ stiffness: 180, damping: 16, mass: 1 }}
             wrapperClassName="magnet-wrap"
           >
-            <LiquidMetalCtaFrame paused={prefersReducedMotion}>
+            <LiquidMetalCtaFrame enabled={canAnimateShaders && isVisible}>
               <a className="button button-primary hero-primary-btn" href="#catalogo">
                 Explorar catálogo
               </a>

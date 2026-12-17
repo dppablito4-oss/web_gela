@@ -1,4 +1,4 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import { LiquidMetal, MeshGradient } from '@paper-design/shaders-react';
 
 interface ShaderBoundaryProps {
@@ -29,33 +29,32 @@ class ShaderErrorBoundary extends Component<ShaderBoundaryProps, ShaderBoundaryS
   }
 }
 
-function useSupportsWebGL2(): boolean {
-  const [supported, setSupported] = useState(false);
+export function supportsAcceleratedWebGL(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', {
+      failIfMajorPerformanceCaveat: true,
+    });
+    if (!gl) return false;
 
-  useEffect(() => {
-    try {
-      const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl2');
-      setSupported(Boolean(gl));
-    } catch {
-      setSupported(false);
-    }
-  }, []);
-
-  return supported;
+    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : '';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Chromium puede ofrecer WebGL aun cuando SwiftShader renderiza en la CPU.
+    return !/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(renderer);
+  } catch {
+    return false;
+  }
 }
 
 interface HeroShaderBackdropProps {
-  paused?: boolean;
+  enabled: boolean;
 }
 
-export function HeroShaderBackdrop({ paused = false }: HeroShaderBackdropProps) {
-  const webgl2Supported = useSupportsWebGL2();
-
+export function HeroShaderBackdrop({ enabled }: HeroShaderBackdropProps) {
   return (
     <div className="hero-shader-layer" aria-hidden="true">
       <div className="hero-gradient-fallback" />
-      {webgl2Supported && (
+      {enabled && (
         <ShaderErrorBoundary fallback={null}>
           <MeshGradient
             colors={['#0b0b0c', '#3c0f1a', '#10282c', '#69182b']}
@@ -63,7 +62,7 @@ export function HeroShaderBackdrop({ paused = false }: HeroShaderBackdropProps) 
             swirl={0.25}
             grainMixer={0}
             grainOverlay={0}
-            speed={paused ? 0 : 0.22}
+            speed={0.22}
             style={{
               position: 'absolute',
               inset: 0,
@@ -80,20 +79,18 @@ export function HeroShaderBackdrop({ paused = false }: HeroShaderBackdropProps) 
 }
 
 interface LiquidMetalCtaFrameProps {
-  paused?: boolean;
+  enabled: boolean;
   children: ReactNode;
 }
 
 export function LiquidMetalCtaFrame({
-  paused = false,
+  enabled,
   children,
 }: LiquidMetalCtaFrameProps) {
-  const webgl2Supported = useSupportsWebGL2();
-
   return (
     <div className="liquid-metal-wrap">
       <div className="liquid-metal-fallback" aria-hidden="true" />
-      {webgl2Supported && (
+      {enabled && (
         <ShaderErrorBoundary fallback={null}>
           <div className="liquid-metal-canvas-slot" aria-hidden="true">
             <LiquidMetal
@@ -105,7 +102,7 @@ export function LiquidMetalCtaFrame({
               distortion={0.22}
               contour={0.35}
               scale={1.3}
-              speed={paused ? 0 : 0.42}
+              speed={0.42}
               style={{
                 width: '100%',
                 height: '100%',

@@ -95,11 +95,6 @@ export function Footer({
                   Exámenes UNHEVAL 2020–2026
                 </a>
               </li>
-              <li>
-                <a href="#escaparate" onClick={(e) => handleNavClick(e, 'escaparate')}>
-                  Escaparate destacado
-                </a>
-              </li>
             </ul>
           </div>
 

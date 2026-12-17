@@ -15,7 +15,6 @@ export const SCROLLSPY_LINKS: ScrollSpyLink[] = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'destacados', label: 'Destacados' },
   { id: 'catalogo', label: 'Catálogo' },
-  { id: 'escaparate', label: 'Escaparate' },
   { id: 'servicios', label: 'UNHEVAL' },
   { id: 'faq', label: 'Preguntas' },
   { id: 'visitanos', label: 'Visítanos' },

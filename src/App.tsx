@@ -16,7 +16,6 @@ import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
 import { ProductGridSkeleton } from './components/ProductGridSkeleton';
-import { ScrollShowcase } from './components/ScrollShowcase';
 import { ServicesSection } from './components/ServicesSection';
 import { StatsStrip } from './components/StatsStrip';
 import { VisitSection } from './components/VisitSection';
@@ -244,23 +243,19 @@ export default function App() {
   }, [visibleProductId]);
 
   const featuredProducts = useMemo(() => {
-    const featured = enrichedProducts.filter((item) => item.featured || (catalog.source === 'demo' && item.isNew));
-    const selection = featured.length > 0 ? featured : enrichedProducts.filter((item) => item.isNew);
-    return selection.slice(0, 6);
-  }, [catalog.source, enrichedProducts]);
+    const prioritized = enrichedProducts.filter(
+      (item) => item.inStock && (item.featured || item.isNew),
+    );
+    const additional = enrichedProducts.filter(
+      (item) => item.inStock && !item.featured && !item.isNew,
+    );
+    return [...prioritized, ...additional].slice(0, 8);
+  }, [enrichedProducts]);
 
-  const showcaseProduct = useMemo(
-    () => catalog.source === 'demo'
-      ? enrichedProducts.find((item) => item.id === 'cuaderno-espiral-a4')
-      : undefined,
-    [catalog.source, enrichedProducts],
+  const sectionLinks = useMemo(
+    () => SCROLLSPY_LINKS.filter(({ id }) => id !== 'destacados' || featuredProducts.length > 0),
+    [featuredProducts.length],
   );
-
-  const sectionLinks = useMemo(() => SCROLLSPY_LINKS.filter(({ id }) => {
-    if (id === 'destacados') return featuredProducts.length > 0;
-    if (id === 'escaparate') return Boolean(showcaseProduct);
-    return true;
-  }), [featuredProducts.length, showcaseProduct]);
   const activeSectionId = useScrollSpy(sectionLinks.map(({ id }) => id), !activeProduct);
 
   const { sizeFacets, colorFacets, priceCeiling } = useMemo(() => {
@@ -657,6 +652,7 @@ export default function App() {
                 title="Selección del mostrador"
                 products={featuredProducts}
                 favoriteIds={favoriteIds}
+                autoPlayIntervalMs={3800}
                 onToggleLike={toggleFavorite}
                 onSelectProduct={openProductDetail}
                 onAddToCart={(product) => addProductToCart(product, 1)}
@@ -666,7 +662,7 @@ export default function App() {
             {/* Cinta editorial infinita que pausa al pasar el cursor */}
             <MarqueeStrip />
 
-            <div className="container">
+            <div className="container catalog-container">
               <section
                 id="catalogo"
                 className="catalog-section"
@@ -831,15 +827,6 @@ export default function App() {
                 </div>
               </section>
             </div>
-
-            {showcaseProduct && (
-              <ScrollShowcase
-                product={showcaseProduct}
-                theme={theme}
-                onSelectProduct={openProductDetail}
-                onAddToCart={(product) => addProductToCart(product, 1)}
-              />
-            )}
 
             <StatsStrip productCount={catalog.products.length} />
 

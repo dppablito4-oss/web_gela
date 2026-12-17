@@ -660,10 +660,22 @@ main [id] {
 
 .product-photo {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
   background: var(--surface-quiet);
+}
+
+.product-photo-square {
+  aspect-ratio: 1 / 1;
+}
+
+.product-photo-tall {
+  aspect-ratio: 4 / 5;
+}
+
+.product-photo-wide {
+  aspect-ratio: 5 / 4;
 }
 
 .product-image,
@@ -738,6 +750,7 @@ main [id] {
 
 .product-title {
   display: block;
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -745,6 +758,13 @@ main [id] {
   font-weight: 700;
   line-height: inherit;
   text-align: left;
+}
+
+.product-title-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .product-title::after {
@@ -1851,54 +1871,6 @@ main [id] {
   margin-top: 18px;
 }
 
-.payment-fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.payment-options {
-  display: grid;
-  gap: 8px;
-}
-
-.payment-option {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.payment-option.is-selected {
-  border-color: var(--accent-fill);
-  background: var(--brand-crimson-soft);
-}
-
-.payment-option input {
-  margin-top: 4px;
-  accent-color: var(--accent-fill);
-}
-
-.payment-option span {
-  display: grid;
-  gap: 2px;
-}
-
-.payment-option strong {
-  font-size: 0.92rem;
-}
-
-.payment-option small {
-  color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.35;
-}
-
 .field-hint {
   margin-top: 6px;
   color: var(--muted);
@@ -2189,26 +2161,15 @@ main [id] {
 
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .product-info {
-    padding: 10px 11px 12px;
+    padding: 8px 9px 9px;
   }
 
   .product-info h3 {
-    font-size: 0.94rem;
-  }
-
-  .product-bottom {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    margin-top: 8px;
-  }
-
-  .product-add-btn {
-    width: 100%;
+    font-size: 0.875rem;
   }
 
   .stats-grid {
@@ -2247,8 +2208,7 @@ main [id] {
   .category-pill,
   .product-add-btn,
   .pdp-thumb,
-  .exam-modality-option,
-  .payment-option {
+  .exam-modality-option {
     transition:
       transform 200ms ease-out,
       background-color 200ms ease-out,

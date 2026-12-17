@@ -522,6 +522,7 @@ export function ProductDetailPage({
             subtitle="Productos complementarios recomendados para tu lista de estudios."
             products={relatedProducts}
             favoriteIds={favoriteIds}
+            autoPlayIntervalMs={4400}
             onToggleLike={onToggleLike}
             onSelectProduct={onSelectProduct}
             onAddToCart={onQuickAddRelated}

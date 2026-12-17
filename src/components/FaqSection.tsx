@@ -34,9 +34,9 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'medios-pago',
-    question: '¿Qué medios de pago aceptan al confirmar o recoger?',
+    question: '¿Cómo confirmo y pago mi pedido?',
     answer:
-      'Puedes pagar en mostrador o al coordinar tu pedido usando Yape, Plin o efectivo. Selecciona tu preferencia dentro del panel de tu pedido para que aparezca directamente en tu ticket.',
+      'Arma tu pedido, revisa la boleta y envíala por WhatsApp. Confirmamos disponibilidad y coordinas el pago directamente al recoger en mostrador frente a la UNHEVAL.',
   },
 ];
 

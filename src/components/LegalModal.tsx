@@ -30,12 +30,21 @@ export function LegalModal({ activeDoc, onSelectDoc, onClose }: LegalModalProps)
     dialog.showModal();
     closeButtonRef.current?.focus();
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+
     return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
       dialog.close();
       document.body.style.overflow = originalOverflow;
       if (previousFocused?.isConnected) previousFocused.focus({ preventScroll: true });
     };
-  }, []);
+  }, [onClose]);
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });

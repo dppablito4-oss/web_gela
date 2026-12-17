@@ -39,8 +39,7 @@ export function CookieBanner({ hasMobileStickyBar, onOpenCookiesPolicy }: Cookie
         Google Analytics para mejorar el catálogo. Revisa la{' '}
         <button type="button" className="text-link" onClick={onOpenCookiesPolicy}>
           Política de Cookies
-        </button>
-        .
+        </button>.
       </p>
       <div className="cookie-banner-actions">
         <button

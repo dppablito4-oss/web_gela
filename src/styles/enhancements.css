@@ -3635,7 +3635,7 @@
 @media (max-width: 768px) {
   .cookie-banner {
     left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
+    right: max(76px, calc(64px + env(safe-area-inset-right)));
     bottom: max(12px, env(safe-area-inset-bottom));
     max-width: none;
     padding: 12px 14px;

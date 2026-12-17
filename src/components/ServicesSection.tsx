@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { STORE_CONFIG } from '../config/store';
 import {
   COPY_SERVICES,
@@ -16,7 +16,10 @@ const EXAM_MIN_YEAR = Math.min(...UNHEVAL_EXAM_YEARS);
 const EXAM_MAX_YEAR = Math.max(...UNHEVAL_EXAM_YEARS);
 
 interface ServicesSectionProps {
-  onAddExamToCart: (item: CartItem) => void;
+  onAddExamToCart: (
+    item: CartItem,
+    options?: { animate?: boolean; sourceElement?: HTMLElement | null },
+  ) => void;
   onOpenCart: () => void;
 }
 
@@ -36,20 +39,23 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
     UNHEVAL_EXAM_MODALITIES.find((m) => m.id === selectedModalityId) ??
     UNHEVAL_EXAM_MODALITIES[0];
 
-  const handleAddExam = () => {
+  const handleAddExam = (event: MouseEvent<HTMLButtonElement>) => {
     const shortArea = selectedArea.split('—')[0].trim();
     const key = `unheval::${activeModality.id}::${shortArea}::${selectedYear}`;
 
-    onAddExamToCart({
-      key,
-      productId: `unheval-${activeModality.id}`,
-      name: `Examen UNHEVAL — ${activeModality.title}`,
-      categoryLabel: 'Exámenes UNHEVAL',
-      unitPrice: activeModality.price,
-      unit: 'Compilado impreso',
-      quantity: 1,
-      customMeta: `${shortArea} · Año ${selectedYear}`,
-    });
+    onAddExamToCart(
+      {
+        key,
+        productId: `unheval-${activeModality.id}`,
+        name: `Examen UNHEVAL — ${activeModality.title}`,
+        categoryLabel: 'Exámenes UNHEVAL',
+        unitPrice: activeModality.price,
+        unit: 'Compilado impreso',
+        quantity: 1,
+        customMeta: `${shortArea} · Año ${selectedYear}`,
+      },
+      { sourceElement: event.currentTarget },
+    );
 
     setAddedExamLabel(`${activeModality.title} · ${shortArea} (${selectedYear})`);
   };

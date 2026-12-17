@@ -67,6 +67,21 @@ export function VisitSection({ cartCount, onOpenCart, onWhatsAppAction }: VisitS
             Prepara tu lista de útiles o consulta por un compilado específico.
           </p>
 
+          <div className="visit-hours-card">
+            <div className="visit-hours-head">
+              <StoreIcon name="clock" size={16} />
+              <strong>Horario de atención</strong>
+            </div>
+            <dl className="visit-hours-list">
+              {STORE_CONFIG.hours.map((row) => (
+                <div key={row.days} className="visit-hours-row">
+                  <dt>{row.days}</dt>
+                  <dd>{row.time}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
           <div className="visit-actions">
             <button type="button" className="button button-primary" onClick={onOpenCart}>
               {cartCount > 0 ? `Abrir mi pedido (${cartCount})` : 'Abrir mi pedido'}
@@ -83,6 +98,15 @@ export function VisitSection({ cartCount, onOpenCart, onWhatsAppAction }: VisitS
                 <span>Consultar por WhatsApp</span>
               </a>
             )}
+            <a
+              className="button button-ghost"
+              href={STORE_CONFIG.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <StoreIcon name="pin" size={18} />
+              <span>Cómo llegar (Google Maps)</span>
+            </a>
           </div>
         </Reveal>
       </div>

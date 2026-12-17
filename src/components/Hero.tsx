@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { STOREFRONT } from '../data/storefront';
 import type { Product } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
+import { RatingStars } from './RatingStars';
 import { StoreIcon } from './StoreIcon';
 
 const HERO_INTERVAL_MS = 6000;
@@ -26,9 +27,9 @@ interface HeroProps {
     quantity: number,
     selectedOption?: string,
     priceOverride?: number,
+    sourceElement?: HTMLElement | null,
   ) => void;
   onSelectProduct: (product: Product) => void;
-  onOpenCart: () => void;
 }
 
 export function Hero({
@@ -37,10 +38,10 @@ export function Hero({
   onNavigateSection,
   onAddToCart,
   onSelectProduct,
-  onOpenCart,
 }: HeroProps) {
   const heroRef = useRef<HTMLElement | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
+  const addedTimerRef = useRef<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
   const heroProducts = useMemo(() => products.slice(0, 5), [products]);
@@ -50,6 +51,7 @@ export function Hero({
   const [transitionTick, setTransitionTick] = useState(0);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [qty, setQty] = useState(1);
+  const [justAdded, setJustAdded] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(true);
@@ -100,6 +102,9 @@ export function Hero({
       if (transitionTimerRef.current !== null) {
         window.clearTimeout(transitionTimerRef.current);
       }
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
     };
   }, []);
 
@@ -113,6 +118,7 @@ export function Hero({
       setActiveIndex(normalized);
       setSelectedVariantIdx(0);
       setQty(1);
+      setJustAdded(false);
       setTransitionTick((tick) => tick + 1);
 
       if (transitionTimerRef.current !== null) {
@@ -161,13 +167,24 @@ export function Hero({
     product?.hoverImage || product?.image || `${import.meta.env.BASE_URL}images/portada-papeleria.webp`;
 
   const prevProduct = prevIndex !== null ? heroProducts[prevIndex] ?? null : null;
-  const ratingValue = activeProduct?.rating ?? 4.9;
   const reviewCount = activeProduct?.reviewCount ?? 0;
+  const hasRealReviews =
+    reviewCount > 0 && typeof activeProduct?.rating === 'number' && activeProduct.rating > 0;
 
-  const handleAddHeroToCart = () => {
+  const handleAddHeroToCart = (event: MouseEvent<HTMLButtonElement>) => {
     if (!activeProduct || !activeVariant) return;
-    onAddToCart(activeProduct, qty, activeVariant.label, activeVariant.price);
-    onOpenCart();
+    onAddToCart(
+      activeProduct,
+      qty,
+      activeVariant.label,
+      activeVariant.price,
+      event.currentTarget,
+    );
+    setJustAdded(true);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => setJustAdded(false), 1600);
   };
 
   return (
@@ -319,12 +336,12 @@ export function Hero({
 
                   <button
                     type="button"
-                    className="hero-primary-cta"
+                    className={`hero-primary-cta${justAdded ? ' is-added' : ''}`}
                     onClick={handleAddHeroToCart}
                     disabled={!activeProduct.inStock}
                   >
-                    <StoreIcon name="plus" size={18} />
-                    <span>Agregar al carrito</span>
+                    <StoreIcon name={justAdded ? 'check' : 'plus'} size={18} />
+                    <span>{justAdded ? 'Agregado al carrito' : 'Agregar al carrito'}</span>
                   </button>
 
                   <button
@@ -335,23 +352,50 @@ export function Hero({
                     <span>Ver ficha</span>
                     <StoreIcon name="arrow" size={15} />
                   </button>
+
+                  {heroProducts.length > 1 && (
+                    <div
+                      className="hero-slide-nav"
+                      role="group"
+                      aria-label="Cambiar producto destacado"
+                    >
+                      <button
+                        type="button"
+                        className="hero-nav-btn"
+                        aria-label="Producto destacado anterior"
+                        title="Anterior"
+                        onClick={() => goToSlide(safeIndex - 1)}
+                      >
+                        <StoreIcon name="chevronLeft" size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="hero-nav-btn"
+                        aria-label="Siguiente producto destacado"
+                        title="Siguiente"
+                        onClick={() => goToSlide(safeIndex + 1)}
+                      >
+                        <StoreIcon name="chevronRight" size={18} />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="hero-social-proof">
-                  <div
-                    className="hero-stars"
-                    aria-label={`Calificación ${ratingValue.toFixed(1)} de 5 estrellas`}
-                  >
-                    {Array.from({ length: 5 }, (_, idx) => (
-                      <StoreIcon key={idx} name="star" size={15} filled />
-                    ))}
-                  </div>
-                  <p className="hero-proof-text">
-                    <strong>{ratingValue.toFixed(1)}/5</strong>
-                    {reviewCount > 0
-                      ? ` · ${reviewCount} reseñas · Atención rápida en mostrador`
-                      : ' · Estudiantes y familias de Huánuco'}
-                  </p>
+                  {hasRealReviews ? (
+                    <>
+                      <RatingStars
+                        rating={activeProduct.rating}
+                        reviewCount={reviewCount}
+                        size={15}
+                      />
+                      <p className="hero-proof-text">Recojo rápido en mostrador</p>
+                    </>
+                  ) : (
+                    <p className="hero-proof-text">
+                      Recojo rápido en mostrador · Frente a la UNHEVAL · {STOREFRONT.city}
+                    </p>
+                  )}
                 </div>
               </>
             ) : (

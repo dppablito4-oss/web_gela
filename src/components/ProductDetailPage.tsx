@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { CategoryId, ColorVariant, Product, ProductReview } from '../types/product';
 import { isLightColorHex } from '../utils/colorContrast';
@@ -25,8 +25,9 @@ interface ProductDetailPageProps {
     selectedSizeLabel?: string,
     priceOverride?: number,
     selectedColor?: ColorVariant,
+    sourceElement?: HTMLElement | null,
   ) => void;
-  onQuickAddRelated: (product: Product) => void;
+  onQuickAddRelated: (product: Product, sourceElement?: HTMLElement | null) => void;
   onOpenCart: () => void;
   onAddReview: (productId: string, review: Omit<ProductReview, 'id' | 'date'>) => void;
 }
@@ -99,9 +100,16 @@ export function ProductDetailPage({
   const reviews = product.reviews ?? [];
   const category = CATEGORY_MAP[product.category];
 
-  const handleAdd = () => {
+  const handleAdd = (event: MouseEvent<HTMLButtonElement>) => {
     if (soldOut) return;
-    onAddToCart(product, quantity, activeSize.label, unitPrice, activeColor);
+    onAddToCart(
+      product,
+      quantity,
+      activeSize.label,
+      unitPrice,
+      activeColor,
+      event.currentTarget,
+    );
     setAddedFeedback(true);
   };
 
@@ -408,11 +416,7 @@ export function ProductDetailPage({
               <div className="pdp-reviews-header">
                 <div>
                   <h2 id="pdp-reviews-heading">Reseñas</h2>
-                  <p className="pdp-reviews-note">
-                    {reviews.some((review) => review.isSample)
-                      ? 'Las valoraciones iniciales son de muestra. Tu reseña se guarda en este navegador.'
-                      : 'Tu reseña se guarda en este navegador.'}
-                  </p>
+                  <p className="pdp-reviews-note">Tu reseña se guarda en este navegador.</p>
                 </div>
                 <RatingStars
                   rating={product.rating}

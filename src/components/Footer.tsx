@@ -59,6 +59,10 @@ export function Footer({
                 {STORE_CONFIG.pickupAddress} · {STOREFRONT.city}
               </span>
             </p>
+            <p className="footer-hours">
+              <StoreIcon name="clock" size={16} />
+              <span>{STORE_CONFIG.hoursSummary}</span>
+            </p>
             <p className="footer-tagline">
               Librería escolar, útiles de oficina, fotocopiado, espiralados y compilados UNHEVAL
               para recoger directo en mostrador.
@@ -161,6 +165,15 @@ export function Footer({
                   </a>
                 </li>
               )}
+              <li>
+                <a
+                  href={STORE_CONFIG.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Cómo llegar (Google Maps)
+                </a>
+              </li>
               <li>
                 <span className="footer-static-item">{STORE_CONFIG.pickupAddress}</span>
               </li>

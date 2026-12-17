@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Product } from '../types/product';
+import { CarouselMiniPdpCard } from './CarouselMiniPdpCard';
 import { ProductCard } from './ProductCard';
 import { StoreIcon } from './StoreIcon';
 
@@ -11,6 +12,8 @@ interface ProductCarouselProps {
   products: Product[];
   favoriteIds: string[];
   autoPlayIntervalMs?: number;
+  variant?: 'card' | 'mini-pdp';
+  pauseOnHover?: boolean;
   onToggleLike: (productId: string) => void;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
@@ -26,6 +29,8 @@ export function ProductCarousel({
   products,
   favoriteIds,
   autoPlayIntervalMs = 3800,
+  variant = 'card',
+  pauseOnHover = true,
   onToggleLike,
   onSelectProduct,
   onAddToCart,
@@ -130,8 +135,8 @@ export function ProductCarousel({
     pageCount > 1 &&
     isInView &&
     isTabVisible &&
-    !isHovered &&
-    !isFocused &&
+    !(pauseOnHover && isHovered) &&
+    !(pauseOnHover && isFocused) &&
     !isUserPaused &&
     !prefersReducedMotion;
 
@@ -284,15 +289,25 @@ export function ProductCarousel({
     >
       {products.map((product) => (
         <div key={product.id} className="carousel-slide">
-          <ProductCard
-            product={product}
-            isLiked={favoriteIds.includes(product.id)}
-            mediaRatio="square"
-            compact
-            onToggleLike={onToggleLike}
-            onSelectProduct={onSelectProduct}
-            onAddToCart={onAddToCart}
-          />
+          {variant === 'mini-pdp' ? (
+            <CarouselMiniPdpCard
+              product={product}
+              isLiked={favoriteIds.includes(product.id)}
+              onToggleLike={onToggleLike}
+              onSelectProduct={onSelectProduct}
+              onAddToCart={onAddToCart}
+            />
+          ) : (
+            <ProductCard
+              product={product}
+              isLiked={favoriteIds.includes(product.id)}
+              mediaRatio="square"
+              compact
+              onToggleLike={onToggleLike}
+              onSelectProduct={onSelectProduct}
+              onAddToCart={onAddToCart}
+            />
+          )}
         </div>
       ))}
     </div>
@@ -352,7 +367,7 @@ export function ProductCarousel({
     <section
       id={id}
       ref={sectionRef}
-      className={`carousel-band carousel-band-fullbleed${sectionClassName ? ` ${sectionClassName}` : ''}`}
+      className={`carousel-band carousel-band-fullbleed${variant === 'mini-pdp' ? ' carousel-band-mini-pdp' : ''}${sectionClassName ? ` ${sectionClassName}` : ''}`}
       aria-labelledby={headingId}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}

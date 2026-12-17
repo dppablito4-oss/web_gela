@@ -653,14 +653,13 @@ export default function App() {
                 products={featuredProducts}
                 favoriteIds={favoriteIds}
                 autoPlayIntervalMs={3800}
+                variant="mini-pdp"
+                pauseOnHover={false}
                 onToggleLike={toggleFavorite}
                 onSelectProduct={openProductDetail}
                 onAddToCart={(product) => addProductToCart(product, 1)}
               />
             )}
-
-            {/* Cinta editorial infinita que pausa al pasar el cursor */}
-            <MarqueeStrip />
 
             <div className="container catalog-container">
               <section
@@ -838,6 +837,8 @@ export default function App() {
             <FaqSection />
 
             <VisitSection cartCount={cartCount} onOpenCart={openCart} />
+
+            <MarqueeStrip />
           </>
         )}
       </main>

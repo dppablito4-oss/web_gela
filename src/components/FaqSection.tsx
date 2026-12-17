@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { STORE_CONFIG } from '../config/store';
+import { UNHEVAL_EXAM_YEARS } from '../data/services';
 import { Reveal } from './Reveal';
 import { StoreIcon } from './StoreIcon';
 
@@ -8,6 +9,9 @@ interface FaqItem {
   question: string;
   answer: string;
 }
+
+const EXAM_MIN_YEAR = Math.min(...UNHEVAL_EXAM_YEARS);
+const EXAM_MAX_YEAR = Math.max(...UNHEVAL_EXAM_YEARS);
 
 const FAQ_ITEMS: FaqItem[] = [
   {
@@ -18,8 +22,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'examenes-unheval',
     question: '¿Qué años y modalidades de exámenes UNHEVAL tienen?',
-    answer:
-      'Contamos con compilados impresos del 2020 al 2026 clasificados por área académica (Áreas I a V) en cuatro modalidades: Examen General I y II, Examen de Modalidades, Quinto Preferencial y CEPREVAL.',
+    answer: `Contamos con compilados impresos del ${EXAM_MIN_YEAR} al ${EXAM_MAX_YEAR} clasificados por área académica (Áreas I a V) en cuatro modalidades: Examen General I y II, Examen de Modalidades, Quinto Preferencial y CEPREVAL.`,
   },
   {
     id: 'servicios-copiado',
@@ -89,8 +92,6 @@ export function FaqSection() {
 
                 <div
                   id={panelId}
-                  role="region"
-                  aria-labelledby={buttonId}
                   className="faq-panel"
                   aria-hidden={!isOpen}
                 >

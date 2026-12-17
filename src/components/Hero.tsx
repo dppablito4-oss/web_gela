@@ -1,28 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { STOREFRONT } from '../data/storefront';
-import type { ThemeMode } from '../hooks/useTheme';
-import { HeroShaderBackdrop, LiquidMetalCtaFrame, supportsAcceleratedWebGL } from './PaperShaders';
-import Magnet from './reactbits/Magnet';
-import SplitText from './reactbits/SplitText';
 import { StoreIcon } from './StoreIcon';
 
 interface HeroProps {
-  theme: ThemeMode;
   onHeroVisibilityChange?: (isVisible: boolean) => void;
+  onNavigateSection: (sectionId: string) => void;
 }
 
-export function Hero({ onHeroVisibilityChange }: HeroProps) {
+export function Hero({ onHeroVisibilityChange, onNavigateSection }: HeroProps) {
   const heroRef = useRef<HTMLElement | null>(null);
-  const [canAnimateShaders, setCanAnimateShaders] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setCanAnimateShaders(!mq.matches && supportsAcceleratedWebGL());
-    onChange();
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   useEffect(() => {
     const section = heroRef.current;
@@ -32,7 +18,6 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
       (entries) => {
         const entry = entries[0];
         if (entry) {
-          setIsVisible(entry.isIntersecting);
           onHeroVisibilityChange?.(entry.isIntersecting);
         }
       },
@@ -49,15 +34,13 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
         <img
           className="hero-image"
           src={`${import.meta.env.BASE_URL}images/portada-papeleria.webp`}
-          alt="Cuaderno espiral naranja, hojas cuadriculadas, lápices de colores, regla de madera y clips sobre escritorio oscuro en Copias Gela"
+          alt=""
           width={1200}
           height={800}
           loading="eager"
           fetchPriority="high"
         />
       </div>
-
-      <HeroShaderBackdrop enabled={canAnimateShaders && isVisible} />
 
       <div className="hero-scrim" aria-hidden="true" />
 
@@ -67,43 +50,34 @@ export function Hero({ onHeroVisibilityChange }: HeroProps) {
           <span>Frente a la UNHEVAL · {STOREFRONT.city}</span>
         </p>
 
-        <SplitText
-          id="hero-heading"
-          tag="h1"
-          className="hero-heading"
-          text="Útiles, copias y exámenes UNHEVAL en Huánuco"
-          splitType="words"
-          mask={true}
-          effect="rise"
-          from={{ yPercent: 115, opacity: 0 }}
-          to={{ yPercent: 0, opacity: 1 }}
-          trigger="load"
-          delay={60}
-          duration={0.68}
-          ease="power3.out"
-          textAlign="center"
-        />
+        <h1 id="hero-heading" className="hero-heading">
+          Útiles, copias y exámenes UNHEVAL en Huánuco
+        </h1>
 
         <p className="hero-description">
           Explora el catálogo, arma tu lista y consulta disponibilidad para recoger en tienda.
         </p>
 
         <div className="hero-actions">
-          <Magnet
-            padding={80}
-            maxOffset={10}
-            magnetStrength={4}
-            spring={{ stiffness: 180, damping: 16, mass: 1 }}
-            wrapperClassName="magnet-wrap"
+          <a
+            className="button button-primary hero-primary-btn"
+            href="#catalogo"
+            onClick={(event) => {
+              event.preventDefault();
+              onNavigateSection('catalogo');
+            }}
           >
-            <LiquidMetalCtaFrame enabled={canAnimateShaders && isVisible}>
-              <a className="button button-primary hero-primary-btn" href="#catalogo">
-                Explorar catálogo
-              </a>
-            </LiquidMetalCtaFrame>
-          </Magnet>
+            Explorar catálogo
+          </a>
 
-          <a className="button button-ghost hero-secondary-btn" href="#servicios">
+          <a
+            className="button button-ghost hero-secondary-btn"
+            href="#servicios"
+            onClick={(event) => {
+              event.preventDefault();
+              onNavigateSection('servicios');
+            }}
+          >
             <span>Pedir exámenes UNHEVAL</span>
             <StoreIcon name="arrow" size={17} brand />
           </a>

@@ -9,9 +9,11 @@ import {
 } from '../data/services';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
-import Magnet from './reactbits/Magnet';
 import { Reveal } from './Reveal';
 import { StoreIcon } from './StoreIcon';
+
+const EXAM_MIN_YEAR = Math.min(...UNHEVAL_EXAM_YEARS);
+const EXAM_MAX_YEAR = Math.max(...UNHEVAL_EXAM_YEARS);
 
 interface ServicesSectionProps {
   onAddExamToCart: (item: CartItem) => void;
@@ -94,8 +96,8 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
           <div className="exam-sheet-head">
             <h3>Exámenes de Admisión UNHEVAL</h3>
             <p>
-              Compilados impresos del <strong>2020</strong> al <strong>2026</strong> por modalidad,
-              área académica y año.
+              Compilados impresos del <strong>{EXAM_MIN_YEAR}</strong> al{' '}
+              <strong>{EXAM_MAX_YEAR}</strong> por modalidad, área académica y año.
             </p>
           </div>
 
@@ -185,21 +187,17 @@ export function ServicesSection({ onAddExamToCart, onOpenCart }: ServicesSection
 
             <div className="exam-sheet-footer">
               <p className="exam-coverage">{activeModality.coverage}</p>
-              <Magnet
-                padding={80}
-                maxOffset={10}
-                magnetStrength={4}
-                spring={{ stiffness: 180, damping: 16, mass: 1 }}
-                wrapperClassName="magnet-wrap magnet-wrap-block"
+              <p className="exam-price-note">
+                Precios referenciales por compilado. Confirmamos disponibilidad e impresión en
+                mostrador.
+              </p>
+              <button
+                type="button"
+                className="button button-primary exam-submit-btn"
+                onClick={handleAddExam}
               >
-                <button
-                  type="button"
-                  className="button button-primary exam-submit-btn"
-                  onClick={handleAddExam}
-                >
-                  Agregar examen al pedido · {formatPrice(activeModality.price)}
-                </button>
-              </Magnet>
+                Agregar examen al pedido · {formatPrice(activeModality.price)}
+              </button>
             </div>
 
             {addedExamLabel && (

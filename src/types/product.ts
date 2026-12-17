@@ -98,14 +98,11 @@ export interface CartItem {
   customMeta?: string;
 }
 
-export type PriceRangeId = 'all' | 'under-10' | '10-to-25' | 'over-25';
-
 export type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
 export interface FilterState {
   search: string;
   category: CategoryId | 'all';
-  priceRange: PriceRangeId;
   onlyInStock: boolean;
   onlyFavorites: boolean;
   onlyNew: boolean;

@@ -8,23 +8,90 @@
       content="Útiles escolares, papelería, fotocopias, espiralados y exámenes de admisión UNHEVAL en Copias Gela, frente a la UNHEVAL, Huánuco. Arma tu pedido y recógelo en mostrador."
     />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f8f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
     <title>COPIAS GELA | Librería, fotocopias y exámenes UNHEVAL en Huánuco</title>
-    <link rel="icon" type="image/svg+xml" href="/assest/favicon_gela.svg?no-inline" />
+    <link rel="canonical" href="https://copiasgela.sypablitodp.site/" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link
+      rel="preload"
+      as="image"
+      href="%BASE_URL%images/portada-papeleria.webp"
+      fetchpriority="high"
+    />
+
+    <!-- Open Graph / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:site_name" content="COPIAS GELA" />
+    <meta
+      property="og:title"
+      content="COPIAS GELA | Librería, fotocopias y exámenes UNHEVAL en Huánuco"
+    />
+    <meta
+      property="og:description"
+      content="Explora útiles escolares, papelería, fotocopias y compilados UNHEVAL frente a la universidad en Huánuco. Arma tu pedido y recógelo en mostrador."
+    />
+    <meta property="og:url" content="https://copiasgela.sypablitodp.site/" />
+    <meta
+      property="og:image"
+      content="https://copiasgela.sypablitodp.site/images/portada-papeleria.webp"
+    />
+    <meta
+      property="og:image:alt"
+      content="Cuadernos, útiles escolares y escritorio de Copias Gela frente a la UNHEVAL en Huánuco"
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="COPIAS GELA | Librería, fotocopias y exámenes UNHEVAL en Huánuco"
+    />
+    <meta
+      property="twitter:description"
+      content="Útiles escolares, papelería, fotocopias, espiralados y exámenes de admisión UNHEVAL frente a la UNHEVAL en Huánuco."
+    />
+    <meta
+      name="twitter:image"
+      content="https://copiasgela.sypablitodp.site/images/portada-papeleria.webp"
+    />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Copias Gela",
+        "description": "Librería, útiles escolares, artículos de oficina, fotocopias, espiralados y compilados de exámenes UNHEVAL frente a la UNHEVAL en Huánuco, Perú.",
+        "url": "https://copiasgela.sypablitodp.site/",
+        "telephone": "+51918165428",
+        "image": "https://copiasgela.sypablitodp.site/images/portada-papeleria.webp",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Frente a la UNHEVAL, Jirón Monseñor Sardiñas N.º 112",
+          "addressLocality": "Huánuco",
+          "addressRegion": "Huánuco",
+          "addressCountry": "PE"
+        }
+      }
+    </script>
+
     <script>
       (function () {
         try {
           var stored = localStorage.getItem('copias-gela-theme');
           var theme =
-            stored === 'light' || stored === 'dark' ? stored : 'dark';
+            stored === 'light' || stored === 'dark' ? stored : 'light';
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.setAttribute('data-theme', 'light');
         }
       })();
     </script>

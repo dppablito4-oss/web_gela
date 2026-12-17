@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
+import { useScrollSpy } from '../hooks/useScrollSpy';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { CategoryId, Product } from '../types/product';
-import { NotificationBell } from './NotificationBell';
 import { SearchAutocomplete } from './SearchAutocomplete';
 import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
@@ -27,13 +27,11 @@ interface HeaderProps {
   onSearchSubmit: () => void;
   onSelectProduct: (product: Product) => void;
   onSelectCategory: (category: CategoryId) => void;
-  onFilterNew: () => void;
-  onFilterFavorites: () => void;
   onNavigateSection: (sectionId: string) => void;
-  activeSectionId: string;
   sectionLinks: ScrollSpyLink[];
   isProductDetail: boolean;
-  favoriteCount: number;
+  cartCount: number;
+  onOpenCart: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
@@ -45,17 +43,19 @@ export function Header({
   onSearchSubmit,
   onSelectProduct,
   onSelectCategory,
-  onFilterNew,
-  onFilterFavorites,
   onNavigateSection,
-  activeSectionId,
   sectionLinks,
   isProductDetail,
-  favoriteCount,
+  cartCount,
+  onOpenCart,
   theme,
   onToggleTheme,
 }: HeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
+  const activeSectionId = useScrollSpy(
+    sectionLinks.map(({ id }) => id),
+    !isProductDetail,
+  );
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -95,12 +95,20 @@ export function Header({
         />
 
         <div className="header-actions">
-          <NotificationBell
-            favoriteCount={favoriteCount}
-            onNavigateSection={onNavigateSection}
-            onFilterNew={onFilterNew}
-            onFilterFavorites={onFilterFavorites}
-          />
+          <button
+            className="header-cart-trigger"
+            type="button"
+            aria-label={`Abrir pedido (${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'})`}
+            title="Ver mi pedido"
+            onClick={onOpenCart}
+          >
+            <StoreIcon name="cart" size={18} />
+            {cartCount > 0 && (
+              <span className="header-cart-badge" aria-hidden="true">
+                {cartCount}
+              </span>
+            )}
+          </button>
 
           <button
             className="theme-toggle"

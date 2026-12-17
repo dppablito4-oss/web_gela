@@ -26,6 +26,7 @@ export function FloatingActions({
   return (
     <div
       className={`floating-actions${hasMobileStickyBar ? ' has-mobile-sticky-bar' : ''}`}
+      role="group"
       aria-label="Accesos rápidos"
     >
       <button

@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
-import colorLogo from '../../assest/logo-gela.svg?no-inline';
-import darkLogo from '../../assest/logo-gela-monochrome-dark.svg?no-inline';
-import lightLogo from '../../assest/logo-gela-monochrome-light.svg?no-inline';
+import colorLogo from '../../assets/logo-gela.svg?no-inline';
+import darkLogo from '../../assets/logo-gela-monochrome-dark.svg?no-inline';
+import lightLogo from '../../assets/logo-gela-monochrome-light.svg?no-inline';
 import { STOREFRONT } from '../data/storefront';
 
 const LOGOS = { color: colorLogo, dark: darkLogo, light: lightLogo };

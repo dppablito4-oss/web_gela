@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { ColorVariant, FilterState } from '../types/product';
+import { isLightColorHex } from '../utils/colorContrast';
 import { formatPrice } from '../utils/formatPrice';
+import { lockPageScroll } from '../utils/scrollLock';
 import { StoreIcon } from './StoreIcon';
 
 interface FacetedFiltersSidebarProps {
+  id?: string;
   filters: FilterState;
   resultsCount: number;
   activeFacetCount: number;
@@ -19,9 +22,8 @@ interface FacetedFiltersSidebarProps {
   onReset: () => void;
 }
 
-const LIGHT_SWATCH_IDS = new Set(['blanco', 'amarillo', 'celeste']);
-
 export function FacetedFiltersSidebar({
+  id = 'catalog-facets-drawer',
   filters,
   resultsCount,
   activeFacetCount,
@@ -35,7 +37,10 @@ export function FacetedFiltersSidebar({
   onMaxPriceChange,
   onReset,
 }: FacetedFiltersSidebarProps) {
+  const asideRef = useRef<HTMLElement>(null);
   const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const onCloseMobileRef = useRef(onCloseMobile);
+  onCloseMobileRef.current = onCloseMobile;
   const [openGroups, setOpenGroups] = useState({
     size: true,
     color: true,
@@ -43,11 +48,41 @@ export function FacetedFiltersSidebar({
   });
 
   useEffect(() => {
+    if (filters.maxPrice !== null && filters.maxPrice > priceCeiling) {
+      onMaxPriceChange(null);
+    }
+  }, [filters.maxPrice, onMaxPriceChange, priceCeiling]);
+
+  useEffect(() => {
     if (!isMobileOpen) return;
+
     const trigger = document.activeElement;
+    const releaseScrollLock = lockPageScroll(asideRef.current);
     mobileCloseRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseMobileRef.current();
+      }
+    };
+
+    const desktopMq = window.matchMedia?.('(min-width: 1024px)');
+    const handleDesktopMatch = (event: MediaQueryListEvent) => {
+      if (event.matches) onCloseMobileRef.current();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    desktopMq?.addEventListener('change', handleDesktopMatch);
+
     return () => {
-      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+      window.removeEventListener('keydown', handleKeyDown);
+      desktopMq?.removeEventListener('change', handleDesktopMatch);
+      releaseScrollLock();
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   }, [isMobileOpen]);
 
@@ -56,7 +91,7 @@ export function FacetedFiltersSidebar({
   };
 
   const sliderPrice = Math.min(filters.maxPrice ?? priceCeiling, priceCeiling);
-  const priceProgress = (sliderPrice / priceCeiling) * 100;
+  const priceProgress = priceCeiling > 0 ? (sliderPrice / priceCeiling) * 100 : 100;
 
   return (
     <>
@@ -69,18 +104,20 @@ export function FacetedFiltersSidebar({
       )}
 
       <aside
+        ref={asideRef}
+        id={id}
+        role={isMobileOpen ? 'dialog' : undefined}
+        aria-modal={isMobileOpen ? true : undefined}
         className={`facets-sidebar${isMobileOpen ? ' is-mobile-open' : ''}`}
         aria-label="Filtros facetados del catálogo"
         onKeyDown={(event) => {
           if (!isMobileOpen || !mobileCloseRef.current?.getClientRects().length) return;
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            onCloseMobile();
-          }
           if (event.key !== 'Tab') return;
-          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), input:not([disabled])',
-          )).filter((element) => element.getClientRects().length > 0);
+          const controls = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), input:not([disabled])',
+            ),
+          ).filter((element) => element.getClientRects().length > 0);
           const first = controls[0];
           const last = controls[controls.length - 1];
           if (event.shiftKey && document.activeElement === first) {
@@ -129,6 +166,7 @@ export function FacetedFiltersSidebar({
             type="button"
             className="facet-group-trigger"
             aria-expanded={openGroups.size}
+            aria-controls="facet-panel-size"
             onClick={() => toggleGroup('size')}
           >
             <span>Tamaño y formato</span>
@@ -140,7 +178,7 @@ export function FacetedFiltersSidebar({
           </button>
 
           {openGroups.size && (
-            <div className="facet-group-panel">
+            <div id="facet-panel-size" className="facet-group-panel">
               <div className="facet-size-list" role="group" aria-label="Filtrar por tamaño o formato">
                 {sizeFacets.map((size) => {
                   const selected = filters.selectedSizes.includes(size);
@@ -168,6 +206,7 @@ export function FacetedFiltersSidebar({
             type="button"
             className="facet-group-trigger"
             aria-expanded={openGroups.color}
+            aria-controls="facet-panel-color"
             onClick={() => toggleGroup('color')}
           >
             <span>Color disponible</span>
@@ -179,11 +218,11 @@ export function FacetedFiltersSidebar({
           </button>
 
           {openGroups.color && (
-            <div className="facet-group-panel">
+            <div id="facet-panel-color" className="facet-group-panel">
               <div className="facet-swatches-grid" role="group" aria-label="Filtrar por color">
                 {colorFacets.map((color) => {
                   const selected = filters.selectedColors.includes(color.id);
-                  const darkCheck = LIGHT_SWATCH_IDS.has(color.id);
+                  const darkCheck = isLightColorHex(color.hex);
                   return (
                     <button
                       key={color.id}
@@ -217,6 +256,7 @@ export function FacetedFiltersSidebar({
             type="button"
             className="facet-group-trigger"
             aria-expanded={openGroups.price}
+            aria-controls="facet-panel-price"
             onClick={() => toggleGroup('price')}
           >
             <span>Precio máximo</span>
@@ -228,7 +268,7 @@ export function FacetedFiltersSidebar({
           </button>
 
           {openGroups.price && (
-            <div className="facet-group-panel">
+            <div id="facet-panel-price" className="facet-group-panel">
               <div className="facet-price-readout">
                 <span>Desde {formatPrice(0)}</span>
                 <strong>
@@ -246,13 +286,13 @@ export function FacetedFiltersSidebar({
                 type="range"
                 min={0}
                 max={priceCeiling}
-                step={1}
+                step={0.5}
                 value={sliderPrice}
                 className="facet-range-slider"
                 style={{ '--range-pct': `${priceProgress}%` } as React.CSSProperties}
                 onChange={(event) => {
                   const value = event.currentTarget.valueAsNumber;
-                  onMaxPriceChange(value === priceCeiling ? null : value);
+                  onMaxPriceChange(value >= priceCeiling ? null : value);
                 }}
               />
 
@@ -306,6 +346,8 @@ export function ActiveFilterChips({
   onResetPrice,
   onResetAll,
 }: ActiveFilterChipsProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
   const chips: Array<{
     key: string;
     label: string;
@@ -381,14 +423,33 @@ export function ActiveFilterChips({
 
   if (chips.length === 0) return null;
 
+  const handleRemoveChip = (index: number, onRemove: () => void) => {
+    onRemove();
+    window.requestAnimationFrame(() => {
+      const buttons = containerRef.current?.querySelectorAll<HTMLButtonElement>(
+        'button.removable-filter-chip',
+      );
+      if (buttons && buttons.length > 0) {
+        buttons[Math.min(index, buttons.length - 1)]?.focus({ preventScroll: true });
+      } else {
+        document.getElementById('catalog-heading')?.focus({ preventScroll: true });
+      }
+    });
+  };
+
   return (
-    <div className="active-filter-chips" aria-label="Filtros activos">
-      {chips.map((chip) => (
+    <div
+      ref={containerRef}
+      className="active-filter-chips"
+      role="group"
+      aria-label="Filtros activos"
+    >
+      {chips.map((chip, index) => (
         <button
           key={chip.key}
           type="button"
           className="removable-filter-chip"
-          onClick={chip.onRemove}
+          onClick={() => handleRemoveChip(index, chip.onRemove)}
           aria-label={`Quitar filtro ${chip.label}`}
         >
           {chip.swatchHex && (
@@ -407,7 +468,12 @@ export function ActiveFilterChips({
         <button
           type="button"
           className="active-chips-clear"
-          onClick={onResetAll}
+          onClick={() => {
+            onResetAll();
+            window.requestAnimationFrame(() => {
+              document.getElementById('catalog-heading')?.focus({ preventScroll: true });
+            });
+          }}
         >
           Limpiar todo
         </button>

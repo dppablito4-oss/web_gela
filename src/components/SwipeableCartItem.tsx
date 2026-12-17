@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import { formatItemVariantSummary } from '../utils/ticketSvg';
@@ -6,6 +6,7 @@ import { StoreIcon } from './StoreIcon';
 
 interface SwipeableCartItemProps {
   item: CartItem;
+  isOutOfStock?: boolean;
   onUpdateQuantity: (key: string, quantity: number) => void;
   onArchiveItem: (key: string) => void;
   onRemoveItem: (key: string) => void;
@@ -16,20 +17,27 @@ const SNAP_THRESHOLD = 52;
 
 export function SwipeableCartItem({
   item,
+  isOutOfStock = false,
   onUpdateQuantity,
   onArchiveItem,
   onRemoveItem,
 }: SwipeableCartItemProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
 
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
   const baseOffsetRef = useRef(0);
   const axisLockedRef = useRef<'x' | 'y' | null>(null);
 
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [item.image]);
+
   const variantSummary = formatItemVariantSummary(item);
   const isRevealed = offsetX <= -SNAP_THRESHOLD;
+  const isUnhevalItem = item.productId.startsWith('unheval-');
 
   const beginSwipe = (clientX: number, clientY: number) => {
     startXRef.current = clientX;
@@ -68,12 +76,13 @@ export function SwipeableCartItem({
   };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
     if ((event.target as HTMLElement).closest('button, a, input')) return;
     beginSwipe(event.clientX, event.clientY);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (startXRef.current === null) return;
+    if (!event.isPrimary || startXRef.current === null) return;
     moveSwipe(event.clientX, event.clientY);
     if (axisLockedRef.current === 'x' && !event.currentTarget.hasPointerCapture(event.pointerId)) {
       try {
@@ -85,6 +94,7 @@ export function SwipeableCartItem({
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -93,32 +103,7 @@ export function SwipeableCartItem({
 
   return (
     <li className={`swipe-item${isRevealed ? ' is-revealed' : ''}`}>
-      {/* Botones traseros revelados al deslizar a la izquierda */}
-      <div className="swipe-actions-rail" aria-hidden={!isRevealed}>
-        <button
-          type="button"
-          className="swipe-action-btn swipe-action-archive"
-          tabIndex={isRevealed ? 0 : -1}
-          onClick={() => onArchiveItem(item.key)}
-          aria-label={`Archivar ${item.name}`}
-        >
-          <StoreIcon name="archive" size={16} />
-          <span>Archivar</span>
-        </button>
-
-        <button
-          type="button"
-          className="swipe-action-btn swipe-action-delete"
-          tabIndex={isRevealed ? 0 : -1}
-          onClick={() => onRemoveItem(item.key)}
-          aria-label={`Eliminar ${item.name}`}
-        >
-          <StoreIcon name="trash" size={16} />
-          <span>Eliminar</span>
-        </button>
-      </div>
-
-      {/* Tarjeta frontal deslizable */}
+      {/* Tarjeta frontal deslizable primero en el DOM para un Tab order natural */}
       <div
         className={`swipe-item-surface${isDragging ? ' is-dragging' : ''}`}
         style={{ transform: `translateX(${offsetX}px)` }}
@@ -126,31 +111,27 @@ export function SwipeableCartItem({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onTouchStart={(event) => {
-          if ((event.target as HTMLElement).closest('button, a, input')) return;
-          const t = event.touches[0];
-          beginSwipe(t.clientX, t.clientY);
-        }}
-        onTouchMove={(event) => {
-          const t = event.touches[0];
-          moveSwipe(t.clientX, t.clientY);
-        }}
-        onTouchEnd={finishSwipe}
-        onTouchCancel={finishSwipe}
+        onLostPointerCapture={finishSwipe}
       >
         <div className="cart-item-thumb-wrap" aria-hidden="true">
-          {item.image ? (
+          {item.image && !thumbFailed ? (
             <img
               src={item.image}
               alt=""
+              draggable={false}
               className="cart-item-thumb"
               width={56}
               height={68}
               loading="lazy"
               decoding="async"
+              onError={() => setThumbFailed(true)}
             />
-          ) : (
+          ) : isUnhevalItem ? (
             <span className="cart-item-thumb-fallback">UNHEVAL</span>
+          ) : (
+            <span className="cart-item-thumb-fallback">
+              <StoreIcon name="package" size={20} />
+            </span>
           )}
         </div>
 
@@ -188,13 +169,27 @@ export function SwipeableCartItem({
             </div>
           )}
 
+          {isOutOfStock && (
+            <p className="cart-item-soldout-note" role="note">
+              Agotado temporalmente en tienda
+            </p>
+          )}
+
           <div className="cart-item-bottom">
-            <div className="qty-stepper qty-stepper-compact" aria-label={`Cantidad de ${item.name}`}>
+            <div
+              className="qty-stepper qty-stepper-compact"
+              role="group"
+              aria-label={`Cantidad de ${item.name}`}
+            >
               <button
                 type="button"
                 className="qty-btn"
                 onClick={() => onUpdateQuantity(item.key, item.quantity - 1)}
-                aria-label={`Disminuir cantidad de ${item.name}`}
+                aria-label={
+                  item.quantity === 1
+                    ? `Quitar ${item.name} del pedido`
+                    : `Disminuir cantidad de ${item.name}`
+                }
               >
                 <StoreIcon name="minus" size={14} />
               </button>
@@ -202,6 +197,7 @@ export function SwipeableCartItem({
               <button
                 type="button"
                 className="qty-btn"
+                disabled={item.quantity >= 99}
                 onClick={() => onUpdateQuantity(item.key, item.quantity + 1)}
                 aria-label={`Aumentar cantidad de ${item.name}`}
               >
@@ -215,6 +211,31 @@ export function SwipeableCartItem({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Botones traseros revelados al deslizar a la izquierda */}
+      <div className="swipe-actions-rail" aria-hidden={!isRevealed}>
+        <button
+          type="button"
+          className="swipe-action-btn swipe-action-archive"
+          tabIndex={isRevealed ? 0 : -1}
+          onClick={() => onArchiveItem(item.key)}
+          aria-label={`Archivar ${item.name}`}
+        >
+          <StoreIcon name="archive" size={16} />
+          <span>Archivar</span>
+        </button>
+
+        <button
+          type="button"
+          className="swipe-action-btn swipe-action-delete"
+          tabIndex={isRevealed ? 0 : -1}
+          onClick={() => onRemoveItem(item.key)}
+          aria-label={`Eliminar ${item.name}`}
+        >
+          <StoreIcon name="trash" size={16} />
+          <span>Eliminar</span>
+        </button>
       </div>
     </li>
   );

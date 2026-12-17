@@ -7,6 +7,7 @@ interface ProductImageProps {
   fallbackLabel: string;
   className?: string;
   eager?: boolean;
+  showSkeleton?: boolean;
   width?: number;
   height?: number;
 }
@@ -17,6 +18,7 @@ export function ProductImage({
   fallbackLabel,
   className = 'product-image',
   eager = false,
+  showSkeleton = true,
   width,
   height,
 }: ProductImageProps) {
@@ -34,19 +36,25 @@ export function ProductImage({
   }, [src]);
 
   if (failed) {
+    const isDecorative = alt.trim().length === 0;
     return (
-      <div className="product-image-fallback" role="img" aria-label={alt}>
+      <div
+        className="product-image-fallback"
+        role={isDecorative ? undefined : 'img'}
+        aria-label={isDecorative ? undefined : alt}
+        aria-hidden={isDecorative ? 'true' : undefined}
+      >
         <span className="fallback-icon" aria-hidden="true">
           <StoreIcon name="book" size={26} brand />
         </span>
-        <span className="fallback-caption">{fallbackLabel}</span>
+        {fallbackLabel && <span className="fallback-caption">{fallbackLabel}</span>}
       </div>
     );
   }
 
   return (
     <>
-      {!loaded && <span className="image-skeleton" aria-hidden="true" />}
+      {!loaded && showSkeleton && <span className="image-skeleton" aria-hidden="true" />}
       <img
         ref={imgRef}
         src={src}

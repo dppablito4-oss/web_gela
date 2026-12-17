@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { CategoryId, ColorVariant, Product, ProductReview } from '../types/product';
+import { isLightColorHex } from '../utils/colorContrast';
 import { formatPrice } from '../utils/formatPrice';
 import { LikeButton } from './LikeButton';
 import { ProductCarousel } from './ProductCarousel';
 import { ProductImage } from './ProductImage';
 import { RatingStars } from './RatingStars';
-import Magnet from './reactbits/Magnet';
 import { StoreIcon } from './StoreIcon';
 
 interface ProductDetailPageProps {
@@ -75,16 +75,6 @@ export function ProductDetailPage({
   const [reviewComment, setReviewComment] = useState('');
   const [reviewError, setReviewError] = useState('');
   const [reviewSuccess, setReviewSuccess] = useState(false);
-
-  useEffect(() => {
-    setActiveImageIndex(0);
-    setSelectedSizeId(sizeOptions[0].id);
-    setSelectedColorId(colorOptions[0]?.id ?? '');
-    setQuantity(1);
-    setAddedFeedback(false);
-    setReviewError('');
-    setReviewSuccess(false);
-  }, [product.id, sizeOptions, colorOptions]);
 
   const activeSize =
     sizeOptions.find((option) => option.id === selectedSizeId) ?? sizeOptions[0];
@@ -218,7 +208,7 @@ export function ProductDetailPage({
                   onSelectCategory(product.category);
                 }}
               >
-                {category.label}
+                {category?.label ?? product.category}
               </a>
               <span className="pdp-breadcrumb-sep" aria-hidden="true">
                 /
@@ -236,8 +226,15 @@ export function ProductDetailPage({
                 reviewCount={product.reviewCount}
                 size={16}
               />
-              <a href="#pdp-reviews" className="pdp-reviews-anchor">
-                Ver reseñas
+              <a
+                href="#pdp-reviews"
+                className="pdp-reviews-anchor"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('pdp-reviews')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                {reviews.length > 0 ? 'Ver reseñas' : 'Escribir reseña'}
               </a>
               <LikeButton
                 productName={product.name}
@@ -307,7 +304,7 @@ export function ProductDetailPage({
                 <div className="pdp-color-swatches" role="group" aria-label="Color del artículo">
                   {colorOptions.map((color) => {
                     const selected = color.id === activeColor?.id;
-                    const light = ['blanco', 'amarillo', 'celeste'].includes(color.id);
+                    const light = isLightColorHex(color.hex);
                     return (
                       <button
                         key={color.id}
@@ -337,9 +334,9 @@ export function ProductDetailPage({
               </div>
             )}
 
-            {/* Stepper + Botón magnético Agregar al pedido */}
+            {/* Stepper + Botón Agregar al pedido */}
             <div className="pdp-buy-row">
-              <div className="qty-stepper" aria-label={`Cantidad de ${product.name}`}>
+              <div className="qty-stepper" role="group" aria-label={`Cantidad de ${product.name}`}>
                 <button
                   type="button"
                   className="qty-btn"
@@ -357,30 +354,22 @@ export function ProductDetailPage({
                   className="qty-btn"
                   onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                   aria-label="Aumentar cantidad"
-                  disabled={soldOut}
+                  disabled={soldOut || quantity >= 99}
                 >
                   <StoreIcon name="plus" size={16} />
                 </button>
               </div>
 
-              <Magnet
-                padding={80}
-                maxOffset={10}
-                magnetStrength={4}
-                spring={{ stiffness: 180, damping: 16, mass: 1 }}
-                wrapperClassName="magnet-wrap pdp-magnet-wrap"
+              <button
+                type="button"
+                className="button button-primary pdp-add-btn"
+                onClick={handleAdd}
+                disabled={soldOut}
               >
-                <button
-                  type="button"
-                  className="button button-primary pdp-add-btn"
-                  onClick={handleAdd}
-                  disabled={soldOut}
-                >
-                  {soldOut
-                    ? 'Agotado temporalmente'
-                    : `Agregar al pedido · ${formatPrice(unitPrice * quantity)}`}
-                </button>
-              </Magnet>
+                {soldOut
+                  ? 'Agotado temporalmente'
+                  : `Agregar al pedido · ${formatPrice(unitPrice * quantity)}`}
+              </button>
             </div>
 
             {addedFeedback && (
@@ -420,7 +409,9 @@ export function ProductDetailPage({
                 <div>
                   <h2 id="pdp-reviews-heading">Reseñas</h2>
                   <p className="pdp-reviews-note">
-                    Las valoraciones iniciales son de muestra. Tu reseña se guarda en este navegador.
+                    {reviews.some((review) => review.isSample)
+                      ? 'Las valoraciones iniciales son de muestra. Tu reseña se guarda en este navegador.'
+                      : 'Tu reseña se guarda en este navegador.'}
                   </p>
                 </div>
                 <RatingStars
@@ -430,18 +421,24 @@ export function ProductDetailPage({
                 />
               </div>
 
-              <ul className="pdp-reviews-list">
-                {reviews.map((review) => (
-                  <li key={review.id} className="pdp-review-card">
-                    <div className="pdp-review-meta">
-                      <strong>{review.author}</strong>
-                      <span>{review.date}</span>
-                    </div>
-                    <RatingStars rating={review.rating} showCount={false} size={13} />
-                    <p className="pdp-review-comment">{review.comment}</p>
-                  </li>
-                ))}
-              </ul>
+              {reviews.length > 0 ? (
+                <ul className="pdp-reviews-list">
+                  {reviews.map((review) => (
+                    <li key={review.id} className="pdp-review-card">
+                      <div className="pdp-review-meta">
+                        <strong>{review.author}</strong>
+                        <span>{review.date}</span>
+                      </div>
+                      <RatingStars rating={review.rating} showCount={false} size={13} />
+                      <p className="pdp-review-comment">{review.comment}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="pdp-reviews-empty">
+                  Aún no hay reseñas. Sé el primero en compartir tu opinión.
+                </p>
+              )}
 
               <form className="pdp-review-form" onSubmit={handleReviewSubmit} noValidate>
                 <h3>Deja tu reseña</h3>
@@ -533,14 +530,14 @@ export function ProductDetailPage({
       {/* Barra fija inferior en móvil para agregar rápido al pedido */}
       {!isCartOpen && (
         <div className="pdp-sticky-bar" role="region" aria-label="Compra rápida del producto">
-          <img
+          <ProductImage
             src={product.image}
             alt=""
+            fallbackLabel=""
+            showSkeleton={false}
             className="pdp-sticky-thumb"
             width={44}
             height={44}
-            loading="lazy"
-            decoding="async"
           />
           <div className="pdp-sticky-meta">
             <strong>{product.name}</strong>

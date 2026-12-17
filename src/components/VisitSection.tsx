@@ -51,7 +51,7 @@ export function VisitSection({ cartCount, onOpenCart, onWhatsAppAction }: VisitS
               <div>
                 <strong>Recoge en mostrador</strong>
                 <p>
-                  Pasa directamente frente a la UNHEVAL. {STORE_CONFIG.pickupNote}
+                  Pasa por nuestro local con tu código de pedido. {STORE_CONFIG.pickupNote}
                 </p>
               </div>
             </li>

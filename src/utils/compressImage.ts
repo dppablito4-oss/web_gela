@@ -4,10 +4,17 @@ export const MAX_IMAGE_SIDE = 1600;
 export const WEBP_QUALITY = 0.8;
 /** Peso máximo del archivo original que aceptamos procesar. */
 export const MAX_INPUT_BYTES = 15 * 1024 * 1024;
+/** Peso máximo permitido para subir al bucket `product-images` (5 MB). */
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
+export type CanonicalImageMimeType = (typeof ACCEPTED_IMAGE_TYPES)[number];
+
+const WEBP_QUALITIES = [WEBP_QUALITY, 0.65, 0.5] as const;
+const JPEG_FALLBACK_QUALITIES = [0.82, 0.68, 0.55] as const;
+
 export interface CompressionResult {
-  /** Archivo listo para subir (WebP optimizado o el original si no mejora). */
+  /** Archivo listo para subir (WebP/JPEG optimizado o el original si no mejora). */
   file: File;
   originalBytes: number;
   finalBytes: number;
@@ -17,7 +24,7 @@ export interface CompressionResult {
   originalHeight: number;
   /** Porcentaje ahorrado (0 si se conservó el original). */
   savedPercent: number;
-  /** `true` si se generó un WebP nuevo; `false` si se conservó el original. */
+  /** `true` si se generó un archivo recompuesto; `false` si se conservó el original. */
   optimized: boolean;
   /** Motivo por el que se conservó el original, si aplica. */
   note?: string;
@@ -30,8 +37,33 @@ interface DecodedImage {
   release: () => void;
 }
 
+export function normalizeImageMimeType(
+  type: string,
+  fileName?: string,
+): CanonicalImageMimeType | null {
+  const normalized = type.trim().toLowerCase();
+  if (normalized === 'image/jpeg' || normalized === 'image/jpg') return 'image/jpeg';
+  if (normalized === 'image/png') return 'image/png';
+  if (normalized === 'image/webp') return 'image/webp';
+
+  if (normalized === '' && fileName) {
+    const match = /\.(jpe?g|png|webp)$/i.exec(fileName.trim());
+    if (!match) return null;
+    const ext = match[1].toLowerCase();
+    if (ext === 'png') return 'image/png';
+    if (ext === 'webp') return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  return null;
+}
+
 export function isAcceptedImageType(type: string): boolean {
-  return (ACCEPTED_IMAGE_TYPES as readonly string[]).includes(type);
+  return normalizeImageMimeType(type) !== null;
+}
+
+export function isAcceptedImageFile(file: Pick<File, 'type' | 'name'>): boolean {
+  return normalizeImageMimeType(file.type, file.name) !== null;
 }
 
 export function formatBytes(bytes: number): string {
@@ -93,7 +125,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-function webpName(originalName: string): string {
+function replaceImageExtension(originalName: string, ext: 'webp' | 'jpg'): string {
   const base = originalName.replace(/\.[^.]+$/, '');
   const slug = base
     .toLowerCase()
@@ -101,7 +133,15 @@ function webpName(originalName: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'imagen'}.webp`;
+  return `${slug || 'imagen'}.${ext}`;
+}
+
+function buildNormalizedOriginal(file: File, normalizedMime: CanonicalImageMimeType): File {
+  if (file.type === normalizedMime) return file;
+  return new File([file], file.name, {
+    type: normalizedMime,
+    lastModified: file.lastModified,
+  });
 }
 
 function keepOriginal(
@@ -125,53 +165,118 @@ function keepOriginal(
 }
 
 /**
- * Redimensiona a un máximo de 1600 px y convierte a WebP (calidad ~0.8).
- * Conserva el original si el navegador no genera WebP o si, sin reescalar, el resultado pesa más.
+ * Redimensiona a un máximo de 1600 px y convierte a WebP (con fallback JPEG si no hay WebP).
+ * Reduce progresivamente la calidad para ajustarse al límite de 5 MB del bucket de Storage.
  */
 export async function compressImage(file: File): Promise<CompressionResult> {
-  if (!isAcceptedImageType(file.type)) {
+  const normalizedMime = normalizeImageMimeType(file.type, file.name);
+  if (!normalizedMime) {
     throw new Error('Formato no admitido. Usa una imagen JPG, PNG o WebP.');
   }
   if (file.size > MAX_INPUT_BYTES) {
     throw new Error(`La imagen pesa ${formatBytes(file.size)}. El máximo es ${formatBytes(MAX_INPUT_BYTES)}.`);
   }
 
-  const decoded = await decodeImage(file);
+  const normalizedOriginal = buildNormalizedOriginal(file, normalizedMime);
+  const decoded = await decodeImage(normalizedOriginal);
+
   try {
     const { width, height, resized } = fitWithin(decoded.width, decoded.height);
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) {
-      return keepOriginal(file, decoded.width, decoded.height, 'Se conservó el original: el navegador no pudo procesar la imagen.');
-    }
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(decoded.source, 0, 0, width, height);
+    try {
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          throw new Error('La imagen optimizada supera el límite de 5 MB. Prueba con una foto más liviana.');
+        }
+        return keepOriginal(
+          normalizedOriginal,
+          decoded.width,
+          decoded.height,
+          'Se conservó el original: el navegador no pudo procesar la imagen.',
+        );
+      }
 
-    const blob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITY);
-    if (!blob || blob.type !== 'image/webp') {
-      return keepOriginal(file, decoded.width, decoded.height, 'Se conservó el original: este navegador no admite WebP.');
-    }
-    if (!resized && blob.size >= file.size) {
-      return keepOriginal(file, decoded.width, decoded.height, 'Se conservó el original: ya estaba optimizado.');
-    }
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(decoded.source, 0, 0, width, height);
 
-    const optimizedFile = new File([blob], webpName(file.name), {
-      type: 'image/webp',
-      lastModified: Date.now(),
-    });
-    return {
-      file: optimizedFile,
-      originalBytes: file.size,
-      finalBytes: optimizedFile.size,
-      width,
-      height,
-      originalWidth: decoded.width,
-      originalHeight: decoded.height,
-      savedPercent: Math.max(0, Math.round((1 - optimizedFile.size / file.size) * 100)),
-      optimized: true,
-    };
+      let targetBlob: Blob | null = null;
+      let targetMime: 'image/webp' | 'image/jpeg' = 'image/webp';
+
+      for (const quality of WEBP_QUALITIES) {
+        const candidate = await canvasToBlob(canvas, 'image/webp', quality);
+        if (!candidate || candidate.type !== 'image/webp') {
+          targetBlob = null;
+          break;
+        }
+        targetBlob = candidate;
+        if (candidate.size <= MAX_UPLOAD_BYTES) break;
+      }
+
+      if (!targetBlob) {
+        targetMime = 'image/jpeg';
+        for (const quality of JPEG_FALLBACK_QUALITIES) {
+          const candidate = await canvasToBlob(canvas, 'image/jpeg', quality);
+          if (!candidate) continue;
+          targetBlob = candidate;
+          if (candidate.size <= MAX_UPLOAD_BYTES) break;
+        }
+      }
+
+      if (!targetBlob) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          throw new Error('La imagen optimizada supera el límite de 5 MB. Prueba con una foto más liviana.');
+        }
+        return keepOriginal(
+          normalizedOriginal,
+          decoded.width,
+          decoded.height,
+          'Se conservó el original: el navegador no pudo comprimir la imagen.',
+        );
+      }
+
+      if (!resized && targetBlob.size >= file.size && file.size <= MAX_UPLOAD_BYTES) {
+        return keepOriginal(
+          normalizedOriginal,
+          decoded.width,
+          decoded.height,
+          targetMime === 'image/webp'
+            ? 'Se conservó el original: ya estaba optimizado.'
+            : 'Se conservó el original sin cambios de tamaño.',
+        );
+      }
+
+      if (targetBlob.size > MAX_UPLOAD_BYTES) {
+        throw new Error('La imagen optimizada supera el límite de 5 MB. Prueba con una foto más liviana.');
+      }
+
+      const nextName = replaceImageExtension(
+        file.name,
+        targetMime === 'image/webp' ? 'webp' : 'jpg',
+      );
+      const optimizedFile = new File([targetBlob], nextName, {
+        type: targetMime,
+        lastModified: Date.now(),
+      });
+
+      return {
+        file: optimizedFile,
+        originalBytes: file.size,
+        finalBytes: optimizedFile.size,
+        width,
+        height,
+        originalWidth: decoded.width,
+        originalHeight: decoded.height,
+        savedPercent: Math.max(0, Math.round((1 - optimizedFile.size / file.size) * 100)),
+        optimized: true,
+        note: targetMime === 'image/jpeg' ? 'Guardada como JPEG optimizado.' : undefined,
+      };
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   } finally {
     decoded.release();
   }

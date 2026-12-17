@@ -1,4 +1,4 @@
-import type { ColorVariant, OptionVariant } from '../types/product';
+import type { ColorVariant } from '../types/product';
 
 /**
  * Paleta base de colores primarios, secundarios y puntuales para productos de librería.
@@ -15,15 +15,4 @@ export const DEFAULT_COLOR_PALETTE: ColorVariant[] = [
   { id: 'blanco', name: 'Blanco', hex: '#F6F4EF' },
   { id: 'celeste', name: 'Celeste', hex: '#38BDF8' },
   { id: 'rosado', name: 'Rosado', hex: '#EC4899' },
-];
-
-export const BASIC_INK_COLORS: ColorVariant[] = DEFAULT_COLOR_PALETTE.filter((c) =>
-  ['azul', 'negro', 'rojo', 'verde'].includes(c.id),
-);
-
-export const ART_COLORS: ColorVariant[] = DEFAULT_COLOR_PALETTE;
-
-export const PAPER_BRAND_OPTIONS: OptionVariant[] = [
-  { id: 'report', label: 'Report' },
-  { id: 'milenium', label: 'Milenium' },
 ];

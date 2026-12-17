@@ -2,11 +2,15 @@ import type { MouseEvent } from 'react';
 import { getWhatsAppUrl, STORE_CONFIG } from '../config/store';
 import { CATEGORIES } from '../data/categories';
 import type { LegalDocId } from '../data/legalDocuments';
+import { UNHEVAL_EXAM_YEARS } from '../data/services';
 import { STOREFRONT } from '../data/storefront';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { CategoryId } from '../types/product';
 import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
+
+const EXAM_MIN_YEAR = Math.min(...UNHEVAL_EXAM_YEARS);
+const EXAM_MAX_YEAR = Math.max(...UNHEVAL_EXAM_YEARS);
 
 interface FooterProps {
   theme: ThemeMode;
@@ -62,12 +66,12 @@ export function Footer({
           </div>
         </div>
 
-        {/* 4 columnas de enlaces */}
+        <h2 className="sr-only">Mapa del sitio</h2>
         <div className="footer-columns">
           <div className="footer-col">
-            <h4>Catálogo</h4>
+            <h3>Catálogo</h3>
             <ul>
-              {CATEGORIES.slice(0, 4).map((category) => (
+              {CATEGORIES.map((category) => (
                 <li key={category.id}>
                   <a
                     href="#catalogo"
@@ -84,7 +88,7 @@ export function Footer({
           </div>
 
           <div className="footer-col">
-            <h4>Servicios</h4>
+            <h3>Servicios</h3>
             <ul>
               <li>
                 <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
@@ -98,14 +102,14 @@ export function Footer({
               </li>
               <li>
                 <a href="#servicios" onClick={(e) => handleNavClick(e, 'servicios')}>
-                  Exámenes UNHEVAL 2020–2026
+                  Exámenes UNHEVAL {EXAM_MIN_YEAR}–{EXAM_MAX_YEAR}
                 </a>
               </li>
             </ul>
           </div>
 
           <div className="footer-col">
-            <h4>Tu pedido</h4>
+            <h3>Tu pedido</h3>
             <ul>
               <li>
                 <button type="button" className="footer-link-btn" onClick={onOpenCart}>
@@ -131,7 +135,7 @@ export function Footer({
           </div>
 
           <div className="footer-col">
-            <h4>Copias Gela</h4>
+            <h3>Copias Gela</h3>
             <ul>
               {hasFeaturedProducts && (
                 <li>

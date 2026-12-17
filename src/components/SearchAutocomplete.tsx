@@ -1,12 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_MAP } from '../data/categories';
 import type { Category, CategoryId, Product } from '../types/product';
-import { normalizeText } from '../utils/filterProducts';
+import {
+  getSpanishTermCandidates,
+  matchesProductSearch,
+  normalizeText,
+} from '../utils/filterProducts';
 import { formatPrice } from '../utils/formatPrice';
+import { ProductImage } from './ProductImage';
 import { StoreIcon } from './StoreIcon';
 
 const RECENT_SEARCHES_KEY = 'copias-gela-recent-searches-v1';
-const DEFAULT_RECENT_SEARCHES = ['Cuaderno espiral', 'Papel bond A4', 'Mochila'];
 
 interface SearchAutocompleteProps {
   value: string;
@@ -18,20 +22,21 @@ interface SearchAutocompleteProps {
 }
 
 type SuggestionOption =
-  | { kind: 'recent'; key: string; term: string }
   | { kind: 'category'; key: string; category: Category }
   | { kind: 'product'; key: string; product: Product }
   | { kind: 'all'; key: string; query: string };
 
 function readRecentSearches(): string[] {
-  if (typeof window === 'undefined') return DEFAULT_RECENT_SEARCHES;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
-    if (raw === null) return DEFAULT_RECENT_SEARCHES;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : [];
   } catch {
-    return DEFAULT_RECENT_SEARCHES;
+    return [];
   }
 }
 
@@ -39,7 +44,6 @@ function HighlightedMatch({ text, query }: { text: string; query: string }) {
   const cleanTerms = normalizeText(query).split(/\s+/).filter(Boolean);
   if (cleanTerms.length === 0) return <>{text}</>;
 
-  // Mapea cada carácter normalizado al índice en la cadena original para resaltar palabras con o sin tildes
   let normalized = '';
   const origIndices: number[] = [];
   for (let i = 0; i < text.length; i += 1) {
@@ -55,16 +59,7 @@ function HighlightedMatch({ text, query }: { text: string; query: string }) {
 
   const matchedFlags = new Array<boolean>(text.length).fill(false);
   for (const term of cleanTerms) {
-    const candidates = [term];
-    if (term.length >= 4 && term.endsWith('z')) {
-      candidates.push(`${term.slice(0, -1)}ces`);
-    }
-    if (term.length >= 4 && term.endsWith('es')) {
-      candidates.push(term.slice(0, -2), `${term.slice(0, -2)}z`);
-    } else if (term.length >= 4 && term.endsWith('s')) {
-      candidates.push(term.slice(0, -1));
-    }
-
+    const candidates = getSpanishTermCandidates(term);
     let matchedAny = false;
     for (const candidate of candidates) {
       let startAt = 0;
@@ -129,14 +124,21 @@ export function SearchAutocomplete({
   }, [recentSearches]);
 
   useEffect(() => {
+    const closeDropdown = () => {
+      setIsOpen(false);
+      setActiveIndex(-1);
+    };
     const handlePointerDown = (event: PointerEvent) => {
       if (!wrapperRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-        setActiveIndex(-1);
+        closeDropdown();
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('hashchange', closeDropdown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('hashchange', closeDropdown);
+    };
   }, []);
 
   const recordSearch = (term: string) => {
@@ -161,32 +163,21 @@ export function SearchAutocomplete({
     const terms = normalizedQuery.split(/\s+/).filter(Boolean);
     return CATEGORIES.filter((cat) => {
       const hay = normalizeText(`${cat.label} ${cat.shortLabel} ${cat.description}`);
-      return terms.every((t) => hay.includes(t));
+      return terms.every((t) =>
+        getSpanishTermCandidates(t).some((candidate) => hay.includes(candidate)),
+      );
     }).slice(0, 2);
   }, [normalizedQuery]);
 
   const matchingProducts = useMemo(() => {
     if (!normalizedQuery) return [];
-    const terms = normalizedQuery.split(/\s+/).filter(Boolean);
     return products
-      .filter((product) => {
-        const catLabel = CATEGORY_MAP[product.category]?.label ?? '';
-        const hay = normalizeText(
-          `${product.name} ${catLabel} ${product.shortDescription} ${product.tags.join(' ')}`,
-        );
-        return terms.every((t) => hay.includes(t));
-      })
+      .filter((product) => matchesProductSearch(product, normalizedQuery))
       .slice(0, 5);
   }, [normalizedQuery, products]);
 
   const options = useMemo<SuggestionOption[]>(() => {
-    if (!normalizedQuery) {
-      return recentSearches.map((term) => ({
-        kind: 'recent' as const,
-        key: `recent-${term}`,
-        term,
-      }));
-    }
+    if (!normalizedQuery) return [];
 
     const list: SuggestionOption[] = [
       ...matchingCategories.map((category) => ({
@@ -206,17 +197,20 @@ export function SearchAutocomplete({
       query: trimmed,
     });
     return list;
-  }, [matchingCategories, matchingProducts, normalizedQuery, recentSearches, trimmed]);
+  }, [matchingCategories, matchingProducts, normalizedQuery, trimmed]);
+
+  const showRecentDropdown = isOpen && normalizedQuery.length === 0 && recentSearches.length > 0;
+  const showSuggestionsListbox = isOpen && normalizedQuery.length > 0 && options.length > 0;
+  const showDropdown = showRecentDropdown || showSuggestionsListbox;
+
+  useEffect(() => {
+    if (!showSuggestionsListbox || activeIndex < 0) return;
+    document
+      .getElementById(`${listboxId}-opt-${activeIndex}`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, listboxId, showSuggestionsListbox]);
 
   const chooseOption = (option: SuggestionOption) => {
-    if (option.kind === 'recent') {
-      onChange(option.term);
-      recordSearch(option.term);
-      setIsOpen(false);
-      setActiveIndex(-1);
-      onSubmit();
-      return;
-    }
     if (option.kind === 'category') {
       onChange('');
       setIsOpen(false);
@@ -243,11 +237,12 @@ export function SearchAutocomplete({
       return;
     }
     if (event.key === 'Escape') {
+      if (isOpen) event.preventDefault();
       setIsOpen(false);
       setActiveIndex(-1);
       return;
     }
-    if (!isOpen || options.length === 0) return;
+    if (!showSuggestionsListbox) return;
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -262,15 +257,21 @@ export function SearchAutocomplete({
   };
 
   const activeOptionId =
-    isOpen && activeIndex >= 0 && options[activeIndex]
+    showSuggestionsListbox && activeIndex >= 0 && options[activeIndex]
       ? `${listboxId}-opt-${activeIndex}`
       : undefined;
 
-  const showDropdown =
-    isOpen && (normalizedQuery.length > 0 || recentSearches.length > 0);
-
   return (
-    <div ref={wrapperRef} className="search-autocomplete">
+    <div
+      ref={wrapperRef}
+      className="search-autocomplete"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsOpen(false);
+          setActiveIndex(-1);
+        }
+      }}
+    >
       <form
         className="header-search"
         role="search"
@@ -289,11 +290,14 @@ export function SearchAutocomplete({
           ref={inputRef}
           role="combobox"
           aria-autocomplete="list"
-          aria-expanded={showDropdown}
-          aria-controls={listboxId}
+          aria-expanded={showSuggestionsListbox}
+          aria-controls={showSuggestionsListbox ? listboxId : undefined}
           aria-activedescendant={activeOptionId}
           aria-label="Buscar útiles, papel o carpetas"
-          type="search"
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
           placeholder="Buscar útiles, papel, carpetas…"
           value={value}
           onFocus={() => setIsOpen(true)}
@@ -321,14 +325,9 @@ export function SearchAutocomplete({
       </form>
 
       {showDropdown && (
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-label={normalizedQuery ? 'Sugerencias de búsqueda' : 'Búsquedas recientes'}
-          className="autocomplete-dropdown"
-        >
-          {!normalizedQuery ? (
-            <div className="autocomplete-section">
+        <div className="autocomplete-dropdown">
+          {showRecentDropdown ? (
+            <div className="autocomplete-section" aria-label="Búsquedas recientes">
               <div className="autocomplete-section-head">
                 <span>Búsquedas recientes</span>
                 <button
@@ -340,52 +339,50 @@ export function SearchAutocomplete({
                 </button>
               </div>
               <ul className="autocomplete-list">
-                {options.map((option, idx) => {
-                  if (option.kind !== 'recent') return null;
-                  const isActive = idx === activeIndex;
-                  return (
-                    <li
-                      key={option.key}
-                      id={`${listboxId}-opt-${idx}`}
-                      role="option"
-                      aria-selected={isActive}
-                      className={`autocomplete-row${isActive ? ' is-active' : ''}`}
+                {recentSearches.map((term) => (
+                  <li key={`recent-${term}`} className="autocomplete-row">
+                    <button
+                      type="button"
+                      className="autocomplete-item-btn"
+                      onClick={() => {
+                        onChange(term);
+                        recordSearch(term);
+                        setIsOpen(false);
+                        setActiveIndex(-1);
+                        onSubmit();
+                      }}
                     >
-                      <button
-                        type="button"
-                        className="autocomplete-item-btn"
-                        onClick={() => chooseOption(option)}
-                      >
-                        <span className="autocomplete-item-icon">
-                          <StoreIcon name="clock" size={15} />
-                        </span>
-                        <span className="autocomplete-item-title">{option.term}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="autocomplete-remove-btn"
-                        aria-label={`Quitar búsqueda reciente ${option.term}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeRecent(option.term);
-                        }}
-                      >
-                        <StoreIcon name="close" size={14} />
-                      </button>
-                    </li>
-                  );
-                })}
+                      <span className="autocomplete-item-icon">
+                        <StoreIcon name="clock" size={15} />
+                      </span>
+                      <span className="autocomplete-item-title">{term}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="autocomplete-remove-btn"
+                      aria-label={`Quitar búsqueda reciente ${term}`}
+                      onClick={() => removeRecent(term)}
+                    >
+                      <StoreIcon name="close" size={14} />
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           ) : (
             <div className="autocomplete-section">
-              {matchingCategories.length === 0 && matchingProducts.length === 0 ? (
+              {matchingCategories.length === 0 && matchingProducts.length === 0 && (
                 <div className="autocomplete-empty">
                   Sin coincidencias exactas para “{trimmed}”.
                 </div>
-              ) : null}
+              )}
 
-              <ul className="autocomplete-list">
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label="Sugerencias de búsqueda"
+                className="autocomplete-list"
+              >
                 {options.map((option, idx) => {
                   const isActive = idx === activeIndex;
 
@@ -396,23 +393,19 @@ export function SearchAutocomplete({
                         id={`${listboxId}-opt-${idx}`}
                         role="option"
                         aria-selected={isActive}
-                        className={`autocomplete-row${isActive ? ' is-active' : ''}`}
+                        className={`autocomplete-row autocomplete-item-btn${isActive ? ' is-active' : ''}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => chooseOption(option)}
                       >
-                        <button
-                          type="button"
-                          className="autocomplete-item-btn"
-                          onClick={() => chooseOption(option)}
-                        >
-                          <span className="autocomplete-item-icon">
-                            <StoreIcon name={option.category.id} size={16} />
+                        <span className="autocomplete-item-icon">
+                          <StoreIcon name={option.category.id} size={16} />
+                        </span>
+                        <span className="autocomplete-item-body">
+                          <span className="autocomplete-item-title">
+                            <HighlightedMatch text={option.category.label} query={trimmed} />
                           </span>
-                          <span className="autocomplete-item-body">
-                            <span className="autocomplete-item-title">
-                              <HighlightedMatch text={option.category.label} query={trimmed} />
-                            </span>
-                            <small className="autocomplete-item-meta">Categoría del catálogo</small>
-                          </span>
-                        </button>
+                          <small className="autocomplete-item-meta">Categoría del catálogo</small>
+                        </span>
                       </li>
                     );
                   }
@@ -425,62 +418,52 @@ export function SearchAutocomplete({
                         id={`${listboxId}-opt-${idx}`}
                         role="option"
                         aria-selected={isActive}
-                        className={`autocomplete-row${isActive ? ' is-active' : ''}`}
+                        className={`autocomplete-row autocomplete-item-btn${isActive ? ' is-active' : ''}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => chooseOption(option)}
                       >
-                        <button
-                          type="button"
-                          className="autocomplete-item-btn"
-                          onClick={() => chooseOption(option)}
-                        >
-                          <img
+                        <span className="autocomplete-thumb" aria-hidden="true">
+                          <ProductImage
                             src={option.product.image}
                             alt=""
-                            className="autocomplete-thumb"
+                            fallbackLabel=""
+                            showSkeleton={false}
+                            className="autocomplete-thumb-img"
                             width={38}
                             height={44}
-                            loading="lazy"
-                            decoding="async"
                           />
-                          <span className="autocomplete-item-body">
-                            <span className="autocomplete-item-title">
-                              <HighlightedMatch text={option.product.name} query={trimmed} />
-                            </span>
-                            <small className="autocomplete-item-meta">
-                              {catLabel} · {formatPrice(option.product.price)}
-                              {!option.product.inStock ? ' · Agotado' : ''}
-                            </small>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  }
-
-                  if (option.kind === 'all') {
-                    return (
-                      <li
-                        key={option.key}
-                        id={`${listboxId}-opt-${idx}`}
-                        role="option"
-                        aria-selected={isActive}
-                        className={`autocomplete-row autocomplete-row-footer${isActive ? ' is-active' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          className="autocomplete-item-btn"
-                          onClick={() => chooseOption(option)}
-                        >
-                          <span className="autocomplete-item-icon">
-                            <StoreIcon name="search" size={15} />
-                          </span>
+                        </span>
+                        <span className="autocomplete-item-body">
                           <span className="autocomplete-item-title">
-                            Ver todos los resultados para “<strong>{option.query}</strong>”
+                            <HighlightedMatch text={option.product.name} query={trimmed} />
                           </span>
-                        </button>
+                          <small className="autocomplete-item-meta">
+                            {catLabel} · {formatPrice(option.product.price)}
+                            {!option.product.inStock ? ' · Agotado' : ''}
+                          </small>
+                        </span>
                       </li>
                     );
                   }
 
-                  return null;
+                  return (
+                    <li
+                      key={option.key}
+                      id={`${listboxId}-opt-${idx}`}
+                      role="option"
+                      aria-selected={isActive}
+                      className={`autocomplete-row autocomplete-row-footer autocomplete-item-btn${isActive ? ' is-active' : ''}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => chooseOption(option)}
+                    >
+                      <span className="autocomplete-item-icon">
+                        <StoreIcon name="search" size={15} />
+                      </span>
+                      <span className="autocomplete-item-title">
+                        Ver todos los resultados para “<strong>{option.query}</strong>”
+                      </span>
+                    </li>
+                  );
                 })}
               </ul>
             </div>

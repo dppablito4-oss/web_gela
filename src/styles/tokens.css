@@ -15,14 +15,15 @@
   --surface-raised: #ffffff;
   --surface-quiet: #eef1ef;
 
-  /* Texto y bordes (contraste WCAG AA >= 4.5:1) */
+  /* Texto y bordes (contraste WCAG AA >= 4.5:1 texto, >= 3:1 controles) */
   --ink: #0f2a2e;
   --muted: #3e5053;
   --subtle: #4b5d60;
   --line: #d6dedc;
   --control-border: #637578;
+  --swatch-border: rgb(15 42 46 / 32%);
 
-  /* Acento interactivo (ratio >= 5.5:1 con --accent-ink) */
+  /* Acento interactivo */
   --accent-fill: #a82032;
   --accent-hover: #891827;
   --accent-active: #6f121e;
@@ -30,13 +31,55 @@
   --accent-text: #991b2b;
   --focus: #a82032;
 
-  /* Estrellas y estados */
-  --star-fill: #b86f00;
+  /* Hero full-bleed sobre fotografía */
+  --hero-bg: #0b0b0c;
+  --hero-scrim: linear-gradient(
+    180deg,
+    rgb(11 11 12 / 66%) 0%,
+    rgb(11 11 12 / 54%) 48%,
+    rgb(11 11 12 / 86%) 100%
+  );
+  --hero-ink: #ededed;
+  --hero-muted: rgb(244 244 246 / 92%);
+  --hero-pin: #ff758a;
+  --hero-btn-border: rgb(255 255 255 / 38%);
+  --hero-btn-bg: rgb(11 11 12 / 52%);
+  --hero-btn-bg-hover: rgb(20 20 24 / 78%);
+  --hero-btn-bg-active: rgb(11 11 12 / 90%);
+  --hero-focus: #ffffff;
+
+  /* Estrellas, badges y estados */
+  --star-fill: #9a5b00;
   --star-empty: #cfd7d5;
   --status-success-bg: #e5f4ec;
   --status-success-ink: #145335;
   --status-danger-bg: #fdebec;
   --status-danger-ink: #991b2b;
+  --badge-new-bg: #145335;
+  --badge-new-ink: #ffffff;
+  --badge-sale-bg: var(--accent-fill);
+  --badge-sale-ink: var(--accent-ink);
+  --badge-soldout-bg: #27272a;
+  --badge-soldout-ink: #f4f4f5;
+  --badge-soldout-border: rgb(255 255 255 / 18%);
+  --badge-alert-bg: #b91c1c;
+  --badge-alert-ink: #ffffff;
+
+  /* Acciones contextuales (WhatsApp, swipe carrito, guardado) */
+  --whatsapp-bg: #25d366;
+  --whatsapp-bg-hover: #1ebe5a;
+  --whatsapp-ink: #082313;
+  --whatsapp-border: rgb(8 35 19 / 22%);
+  --archive-bg: #4b5563;
+  --archive-bg-hover: #374151;
+  --archive-ink: #ffffff;
+  --danger-fill: #b91c1c;
+  --danger-fill-hover: #991b1b;
+  --danger-ink: #ffffff;
+  --card-like-bg: rgb(255 255 255 / 92%);
+  --card-like-ink: #0f2a2e;
+  --card-like-border: rgb(15 42 46 / 24%);
+  --particle-accent: #ffd35b;
 
   /* Banda Mostrador de Copias y UNHEVAL */
   --counter-bg: #102b2f;
@@ -46,6 +89,8 @@
   --counter-line: #294c52;
   --counter-accent: #ffd35b;
   --counter-accent-ink: #0f2a2e;
+  --counter-icon-bg: rgb(255 211 91 / 14%);
+  --counter-notice-bg: rgb(255 255 255 / 8%);
 
   /* Tipografía y escala */
   --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
@@ -59,11 +104,30 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
 
-  /* Elevación y estados hover/pressed */
+  /* Elevación, scrims, shimmer y capas */
   --shadow-card: 0 12px 28px rgb(15 42 46 / 9%);
   --shadow-button-hover: 0 8px 18px rgb(15 42 46 / 18%);
   --shadow-button-pressed: inset 0 2px 6px rgb(15 42 46 / 24%);
   --shadow-overlay: 0 24px 60px rgb(8 18 20 / 28%);
+  --shadow-sticky-bar: 0 -10px 30px rgb(15 42 46 / 14%);
+  --shadow-thumb: 0 2px 6px rgb(15 42 46 / 28%);
+  --scrim-backdrop: rgb(10 22 25 / 66%);
+  --shimmer-base: var(--surface-quiet);
+  --shimmer-highlight: rgb(255 255 255 / 55%);
+  --glow-primary: none;
+  --glow-surface: none;
+  --glow-pdp-thumb: none;
+
+  /* Capas de apilamiento */
+  --z-sticky-bar: 34;
+  --z-floating: 35;
+  --z-header: 40;
+  --z-dropdown: 45;
+  --z-facets-backdrop: 48;
+  --z-facets-drawer: 49;
+  --z-backdrop: 50;
+  --z-drawer: 55;
+  --z-skip-link: 60;
 }
 
 :root[data-theme="dark"] {
@@ -83,9 +147,9 @@
   --muted: #b4b4be;
   --subtle: #9a9aa6;
   --line: rgb(255 255 255 / 10%);
-  --control-border: rgb(255 255 255 / 20%);
+  --control-border: rgb(255 255 255 / 36%);
+  --swatch-border: rgb(255 255 255 / 30%);
 
-  /* Acento único accesible (ratio 5.5:1 sobre #c8233a con texto blanco) */
   --accent-fill: #c8233a;
   --accent-hover: #df2f48;
   --accent-active: #a3182b;
@@ -99,6 +163,15 @@
   --status-success-ink: #d1fae5;
   --status-danger-bg: rgb(200 35 58 / 18%);
   --status-danger-ink: #ffa3b1;
+  --badge-new-bg: #177245;
+  --badge-new-ink: #f4fdf7;
+  --badge-alert-bg: #c8233a;
+  --badge-alert-ink: #ffffff;
+
+  --whatsapp-border: rgb(255 255 255 / 24%);
+  --card-like-bg: rgb(18 18 21 / 88%);
+  --card-like-ink: #ededed;
+  --card-like-border: rgb(255 255 255 / 28%);
 
   --counter-bg: #0f0f12;
   --counter-surface: #141418;
@@ -107,11 +180,18 @@
   --counter-line: rgb(255 255 255 / 10%);
   --counter-accent: #ff758a;
   --counter-accent-ink: #0b0b0c;
+  --counter-icon-bg: var(--brand-crimson-soft);
+  --counter-notice-bg: rgb(255 255 255 / 6%);
 
   --shadow-card: 0 12px 30px rgb(0 0 0 / 50%);
   --shadow-button-hover: 0 0 24px rgb(200 35 58 / 34%), 0 10px 24px rgb(0 0 0 / 58%);
   --shadow-button-pressed: inset 0 2px 6px rgb(0 0 0 / 45%);
   --shadow-overlay: 0 24px 64px rgb(0 0 0 / 72%);
+  --shadow-sticky-bar: 0 -10px 30px rgb(0 0 0 / 45%);
+  --shadow-thumb: 0 2px 6px rgb(0 0 0 / 45%);
+  --scrim-backdrop: rgb(10 22 25 / 72%);
+  --shimmer-highlight: rgb(255 255 255 / 8%);
   --glow-primary: 0 0 28px rgb(200 35 58 / 28%), 0 10px 26px rgb(0 0 0 / 55%);
   --glow-surface: 0 0 48px rgb(200 35 58 / 10%);
+  --glow-pdp-thumb: 0 0 16px rgb(200 35 58 / 32%);
 }

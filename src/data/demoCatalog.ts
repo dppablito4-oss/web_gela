@@ -37,7 +37,6 @@ type DemoEntry = Pick<
   sizeOptions: ProductSizeOption[];
   sizeFacets: string[];
   colorVariants: ColorVariant[];
-  rating: number;
   reviews: ProductReview[];
 };
 
@@ -69,7 +68,6 @@ const entries: DemoEntry[] = [
       { id: 'a4-150', label: 'A4 · 150 hojas', detail: 'Doble espiral reforzado', priceDelta: 4.0 },
       { id: 'a5-100', label: 'A5 · 100 hojas', detail: 'Formato compacto', priceDelta: -2.0 },
     ],
-    rating: 4.8,
     reviews: [
       {
         id: 'rev-cuad-1',
@@ -116,7 +114,6 @@ const entries: DemoEntry[] = [
       { id: 'caja-12', label: 'Caja x 12', detail: 'Dureza HB económica', priceDelta: 5.5 },
       { id: 'unidad-2b', label: 'Set dibujo (HB + 2B)', detail: '6 unidades mixtas', priceDelta: 1.5 },
     ],
-    rating: 4.7,
     reviews: [
       {
         id: 'rev-lap-1',
@@ -164,7 +161,6 @@ const entries: DemoEntry[] = [
       { id: 'caja-24', label: 'Caja x 24', detail: 'Tonos escolares completos', priceDelta: 14.0 },
       { id: 'jumbo-12', label: 'Jumbo x 12', detail: 'Cuerpo grueso ergonómico', priceDelta: 5.0 },
     ],
-    rating: 4.9,
     reviews: [
       {
         id: 'rev-col-1',
@@ -213,7 +209,6 @@ const entries: DemoEntry[] = [
       { id: '22l', label: '22 L · Universitaria', detail: 'Con funda acolchada para laptop', priceDelta: 15.0 },
       { id: '14l', label: '14 L · Primaria', detail: 'Tamaño compacto ligero', priceDelta: -10.0 },
     ],
-    rating: 4.8,
     reviews: [
       {
         id: 'rev-moc-1',
@@ -260,7 +255,6 @@ const entries: DemoEntry[] = [
       { id: 'oficio-75-500', label: 'Oficio · 75 g (500 h)', detail: 'Para trámites y expedientes', priceDelta: 3.0 },
       { id: 'a4-80-500', label: 'A4 · 80 g (500 h)', detail: 'Mayor cuerpo para trabajos', priceDelta: 3.5 },
     ],
-    rating: 4.9,
     reviews: [
       {
         id: 'rev-bond-1',
@@ -307,7 +301,6 @@ const entries: DemoEntry[] = [
       { id: 'juego-4', label: 'Pack x 4 · A4', detail: 'Colores surtidos', priceDelta: 9.0 },
       { id: 'oficio-2', label: 'Juego x 2 · Oficio', detail: 'Formato extendido', priceDelta: 1.5 },
     ],
-    rating: 4.6,
     reviews: [
       {
         id: 'rev-car-1',
@@ -353,7 +346,6 @@ const entries: DemoEntry[] = [
       { id: '20cm', label: '20 cm · Compacta', detail: 'Cabe en cartuchera estándar', priceDelta: -2.0 },
       { id: '50cm', label: '50 cm · Taller', detail: 'Ideal para láminas A3 y maquetas', priceDelta: 5.0 },
     ],
-    rating: 4.8,
     reviews: [
       {
         id: 'rev-reg-1',
@@ -399,7 +391,6 @@ const entries: DemoEntry[] = [
       { id: 'con-grapas', label: 'Grapadora + caja x 1000', detail: 'Incluye grapas 26/6', priceDelta: 4.5 },
       { id: 'mini', label: 'Compacta de cartuchera', detail: 'Hasta 12 hojas', priceDelta: -6.0 },
     ],
-    rating: 4.7,
     reviews: [
       {
         id: 'rev-gra-1',
@@ -446,7 +437,6 @@ const entries: DemoEntry[] = [
       { id: 'a5-cuad', label: 'A5 · Cuadriculada (60 h)', detail: 'Cuadrícula fina 5 mm', priceDelta: 0 },
       { id: 'a5-lisa', label: 'A5 · Hojas lisas (80 h)', detail: 'Ideal para bocetos y notas', priceDelta: 2.0 },
     ],
-    rating: 4.8,
     reviews: [
       {
         id: 'rev-lib-1',
@@ -492,7 +482,6 @@ const entries: DemoEntry[] = [
       { id: 'punta-07-3', label: 'Punta 0.7 mm · Pack x 3', detail: 'Trazo fino sin manchas', priceDelta: 0.6 },
       { id: 'mixto-6', label: 'Pack x 6 surtido', detail: 'Azul, negro y rojo', priceDelta: 5.0 },
     ],
-    rating: 4.7,
     reviews: [
       {
         id: 'rev-bol-1',
@@ -539,7 +528,6 @@ const entries: DemoEntry[] = [
       { id: '76x51-6', label: '76 × 51 mm · 6 blocs', detail: 'Formato rectangular', priceDelta: -1.5 },
       { id: 'cubo-400', label: 'Cubo 76 × 76 · 400 h', detail: 'Taco alto de escritorio', priceDelta: 2.0 },
     ],
-    rating: 4.8,
     reviews: [
       {
         id: 'rev-not-1',
@@ -586,7 +574,6 @@ const entries: DemoEntry[] = [
       { id: 'set-30', label: 'Set completo · 30 cm', detail: '4 piezas con cartabón', priceDelta: 3.5 },
       { id: 'tecnico-30', label: 'Acrílico técnico', detail: 'Bisel graduado en mm', priceDelta: 5.0 },
     ],
-    rating: 4.7,
     reviews: [
       {
         id: 'rev-geo-1',
@@ -621,6 +608,16 @@ export const DEMO_PRODUCTS: Product[] = entries.map((entry) => {
     { src: thirdImage, alt: entry.thirdAlt },
   ];
 
+  const computedRating =
+    entry.reviews.length > 0
+      ? Number(
+          (
+            entry.reviews.reduce((sum, review) => sum + review.rating, 0) /
+            entry.reviews.length
+          ).toFixed(1),
+        )
+      : undefined;
+
   return {
     id: entry.id,
     name: entry.name,
@@ -640,7 +637,7 @@ export const DEMO_PRODUCTS: Product[] = entries.map((entry) => {
     sizeOptions: entry.sizeOptions,
     sizeFacets: entry.sizeFacets,
     colorVariants: entry.colorVariants,
-    rating: entry.rating,
+    rating: computedRating,
     reviewCount: entry.reviews.length,
     reviews: entry.reviews,
     specs: entry.specs,

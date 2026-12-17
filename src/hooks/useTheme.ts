@@ -5,7 +5,7 @@ export type ThemeMode = 'light' | 'dark';
 const STORAGE_KEY = 'copias-gela-theme';
 
 function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
 
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -16,41 +16,19 @@ function getInitialTheme(): ThemeMode {
     // Ignora errores de almacenamiento restringido
   }
 
-  return 'dark';
+  return 'light';
 }
 
 export function useTheme() {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const [hasManualChoice, setHasManualChoice] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      return stored === 'light' || stored === 'dark';
-    } catch {
-      return false;
-    }
-  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  useEffect(() => {
-    if (hasManualChoice) return;
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = (event: MediaQueryListEvent) => {
-      setTheme(event.matches ? 'dark' : 'light');
-    };
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [hasManualChoice]);
-
   const toggleTheme = () => {
     const nextTheme: ThemeMode = theme === 'light' ? 'dark' : 'light';
     setTheme(nextTheme);
-    setHasManualChoice(true);
     try {
       window.localStorage.setItem(STORAGE_KEY, nextTheme);
     } catch {

@@ -71,8 +71,9 @@ export function CarouselMiniPdpCard({
         {product.hoverImage && (
           <ProductImage
             src={product.hoverImage}
-            alt={product.hoverImageAlt || product.imageAlt}
-            fallbackLabel="Vista en contexto"
+            alt=""
+            fallbackLabel=""
+            showSkeleton={false}
             className="product-image product-image-hover"
             width={320}
             height={320}

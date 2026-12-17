@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadProductImage } from '../../services/imageStorageService';
 import {
-  ACCEPTED_IMAGE_TYPES,
   compressImage,
   formatBytes,
   type CompressionResult,
 } from '../../utils/compressImage';
+import { AdminIcon } from './AdminIcon';
 import { StoreIcon } from '../StoreIcon';
 
 interface ImageUploaderProps {
@@ -89,7 +89,9 @@ export function ImageUploader({
         ref={fileInputRef}
         id={inputId}
         type="file"
-        accept={ACCEPTED_IMAGE_TYPES.join(',')}
+        tabIndex={-1}
+        aria-hidden="true"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         className="sr-only"
         disabled={disabled || busy}
         onChange={(event) => {
@@ -104,7 +106,7 @@ export function ImageUploader({
         disabled={disabled || busy}
         onClick={() => fileInputRef.current?.click()}
       >
-        <StoreIcon name="upload" size={18} />
+        <AdminIcon name="upload" size={18} />
         <span>
           {phase === 'compressing'
             ? 'Optimizando…'
@@ -115,7 +117,9 @@ export function ImageUploader({
                 : 'Subir foto'}
         </span>
       </button>
-      <p className="cms-uploader-hint">JPG, PNG o WebP. Se reduce a 1600 px y se convierte a WebP.</p>
+      <p className="cms-uploader-hint">
+        JPG, PNG o WebP (máx. 5 MB al subir). Se reduce a 1600 px y se convierte a WebP.
+      </p>
 
       {result && (
         <p className="cms-uploader-stats" role="status">

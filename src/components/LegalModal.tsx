@@ -5,6 +5,7 @@ import {
   LEGAL_DRAFT_NOTICE,
   type LegalDocId,
 } from '../data/legalDocuments';
+import { lockPageScroll } from '../utils/scrollLock';
 import { StoreIcon } from './StoreIcon';
 
 interface LegalModalProps {
@@ -19,32 +20,24 @@ export function LegalModal({ activeDoc, onSelectDoc, onClose }: LegalModalProps)
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     const previousFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScrollLock = lockPageScroll(dialog);
     dialog.showModal();
     closeButtonRef.current?.focus();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-
     return () => {
-      window.removeEventListener('keydown', handleKeyDown, true);
       dialog.close();
-      document.body.style.overflow = originalOverflow;
+      releaseScrollLock();
       if (previousFocused?.isConnected) previousFocused.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
@@ -59,10 +52,10 @@ export function LegalModal({ activeDoc, onSelectDoc, onClose }: LegalModalProps)
       aria-labelledby="legal-modal-title"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
+        if (event.target === dialogRef.current) onCloseRef.current();
       }}
     >
       <div className="legal-header">
@@ -90,9 +83,11 @@ export function LegalModal({ activeDoc, onSelectDoc, onClose }: LegalModalProps)
           return (
             <button
               key={docId}
+              id={`legal-tab-${docId}`}
               type="button"
               role="tab"
               aria-selected={isSelected}
+              aria-controls="legal-modal-panel"
               className={`legal-tab-btn${isSelected ? ' is-active' : ''}`}
               onClick={() => onSelectDoc(docId)}
             >
@@ -102,7 +97,13 @@ export function LegalModal({ activeDoc, onSelectDoc, onClose }: LegalModalProps)
         })}
       </div>
 
-      <div ref={bodyRef} className="legal-body">
+      <div
+        ref={bodyRef}
+        id="legal-modal-panel"
+        role="tabpanel"
+        aria-labelledby={`legal-tab-${activeDoc}`}
+        className="legal-body"
+      >
         {doc.sections.map((section) => (
           <section key={section.heading} className="legal-section">
             <h3>{section.heading}</h3>

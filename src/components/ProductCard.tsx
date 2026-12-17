@@ -49,6 +49,12 @@ export function ProductCard({
     product.previousPrice !== undefined && product.previousPrice > product.price;
   const soldOut = !product.inStock;
   const dims = MEDIA_DIMENSIONS[mediaRatio];
+  const colorCount = product.colorVariants?.length ?? 0;
+  const optionCount = product.sizeOptions?.length ?? 0;
+  const variantHintParts: string[] = [];
+  if (colorCount > 1) variantHintParts.push(`${colorCount} colores`);
+  if (optionCount > 1) variantHintParts.push(`${optionCount} opciones`);
+  const variantSummary = variantHintParts.length > 0 ? ` · ${variantHintParts.join(' · ')}` : '';
 
   const handleQuickAdd = () => {
     if (soldOut) return;
@@ -76,8 +82,9 @@ export function ProductCard({
         {product.hoverImage && (
           <ProductImage
             src={product.hoverImage}
-            alt={product.hoverImageAlt || product.imageAlt}
-            fallbackLabel="Vista en contexto"
+            alt=""
+            fallbackLabel=""
+            showSkeleton={false}
             className="product-image product-image-hover"
             width={dims.width}
             height={dims.height}
@@ -112,7 +119,7 @@ export function ProductCard({
       </div>
 
       <div className="product-info">
-        <p className="product-category">{CATEGORY_MAP[product.category].label}</p>
+        <p className="product-category">{CATEGORY_MAP[product.category]?.label ?? product.category}</p>
         <h3>
           <button
             className="product-title"
@@ -128,7 +135,10 @@ export function ProductCard({
           reviewCount={product.reviewCount}
           size={13}
         />
-        <p className="product-unit">{product.unit}</p>
+        <p className="product-unit">
+          {product.unit}
+          {variantSummary}
+        </p>
 
         <div className="product-bottom">
           <ProductPrice product={product} />

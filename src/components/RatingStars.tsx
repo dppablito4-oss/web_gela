@@ -9,11 +9,20 @@ interface RatingStarsProps {
 }
 
 export function RatingStars({
-  rating = 4.8,
+  rating,
   reviewCount,
   showCount = true,
   size = 15,
 }: RatingStarsProps) {
+  if (
+    rating === undefined ||
+    !Number.isFinite(rating) ||
+    rating <= 0 ||
+    (showCount && reviewCount !== undefined && reviewCount <= 0)
+  ) {
+    return null;
+  }
+
   const clamped = Math.max(0, Math.min(5, rating));
   const roundedLabel = clamped.toFixed(1);
   const ariaLabel = reviewCount
@@ -21,7 +30,7 @@ export function RatingStars({
     : `Calificación ${roundedLabel} de 5`;
 
   return (
-    <div className="rating-stars" aria-label={ariaLabel}>
+    <div className="rating-stars" role="img" aria-label={ariaLabel}>
       <span className="rating-stars-icons" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((index) => {
           const fillRatio = Math.max(0, Math.min(1, clamped - index));
@@ -51,9 +60,9 @@ export function RatingStars({
           );
         })}
       </span>
-      <span className="rating-value">{roundedLabel}</span>
+      <span className="rating-value" aria-hidden="true">{roundedLabel}</span>
       {showCount && reviewCount !== undefined && (
-        <span className="rating-count">({reviewCount})</span>
+        <span className="rating-count" aria-hidden="true">({reviewCount})</span>
       )}
     </div>
   );

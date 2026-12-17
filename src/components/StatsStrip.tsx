@@ -1,4 +1,4 @@
-import CountUp from './reactbits/CountUp';
+import { CountUp } from './CountUp';
 import { Reveal } from './Reveal';
 import { StoreIcon, type StoreIconName } from './StoreIcon';
 
@@ -61,8 +61,6 @@ export function StatsStrip() {
                       to={item.counter.to}
                       prefix={item.counter.prefix}
                       duration={1.5}
-                      trigger="view"
-                      easing="easeOut"
                     />
                   </span>
                 )}{' '}

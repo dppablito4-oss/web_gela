@@ -12,7 +12,7 @@ interface CategoryPillsProps {
   onToggleNew: () => void;
   onToggleFavorites: () => void;
   onToggleInStock: () => void;
-  onResetAll: () => void;
+  onClearPills: () => void;
 }
 
 export function CategoryPills({
@@ -26,7 +26,7 @@ export function CategoryPills({
   onToggleNew,
   onToggleFavorites,
   onToggleInStock,
-  onResetAll,
+  onClearPills,
 }: CategoryPillsProps) {
   const isAllActive = selected === 'all' && !onlyNew && !onlyFavorites && !onlyInStock;
 
@@ -38,7 +38,7 @@ export function CategoryPills({
             type="button"
             className="category-pill"
             aria-pressed={isAllActive}
-            onClick={onResetAll}
+            onClick={onClearPills}
           >
             {isAllActive && (
               <span className="chip-check-icon" aria-hidden="true">
@@ -57,7 +57,7 @@ export function CategoryPills({
                 type="button"
                 className="category-pill"
                 aria-pressed={active}
-                onClick={() => onSelect(category.id)}
+                onClick={() => onSelect(active ? 'all' : category.id)}
               >
                 {active ? (
                   <span className="chip-check-icon" aria-hidden="true">

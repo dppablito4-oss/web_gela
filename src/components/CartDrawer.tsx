@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { STORE_CONFIG } from '../config/store';
 import type { CartItem } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
+import { lockPageScroll } from '../utils/scrollLock';
 import {
   buildWhatsAppOrderUrl,
   canShareTicketImage,
@@ -12,10 +13,10 @@ import {
   formatWhatsAppOrderMessage,
   generateOrderTicketSvg,
   getCartTotal,
+  isWhatsAppUrlTooLong,
   shareTicketAsPng,
 } from '../utils/ticketSvg';
 import { EmptyState } from './EmptyState';
-import Magnet from './reactbits/Magnet';
 import { StoreIcon } from './StoreIcon';
 import { SwipeableCartItem } from './SwipeableCartItem';
 
@@ -23,6 +24,7 @@ interface CartDrawerProps {
   isOpen: boolean;
   items: CartItem[];
   archivedItems: CartItem[];
+  outOfStockProductIds?: Set<string>;
   onClose: () => void;
   onUpdateQuantity: (key: string, quantity: number) => void;
   onArchiveItem: (key: string) => void;
@@ -40,6 +42,7 @@ export function CartDrawer({
   isOpen,
   items,
   archivedItems,
+  outOfStockProductIds,
   onClose,
   onUpdateQuantity,
   onArchiveItem,
@@ -51,7 +54,10 @@ export function CartDrawer({
 }: CartDrawerProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const copyTimerRef = useRef<number | null>(null);
+  const wasEmptyRef = useRef(items.length === 0);
   const [customerName, setCustomerName] = useState('');
   const [notes, setNotes] = useState('');
   const [orderCode, setOrderCode] = useState(() => createOrderCode());
@@ -62,21 +68,33 @@ export function CartDrawer({
   const canShareImage = useMemo(() => canShareTicketImage(), []);
 
   useEffect(() => {
+    if (items.length === 0) {
+      wasEmptyRef.current = true;
+    } else if (wasEmptyRef.current) {
+      wasEmptyRef.current = false;
+      setOrderCode(createOrderCode());
+      setCreatedAt(new Date());
+    }
+  }, [items.length]);
+
+  useEffect(() => {
     if (!isOpen) return;
 
-    setOrderCode(createOrderCode());
     setCreatedAt(new Date());
     setStatusMessage('');
     setCopiedText(false);
 
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScrollLock = lockPageScroll(
+      panelRef.current?.querySelector<HTMLElement>('.drawer-body') ?? null,
+    );
     closeButtonRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
+
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -101,13 +119,13 @@ export function CartDrawer({
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
+      releaseScrollLock();
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
         copyTimerRef.current = null;
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const total = useMemo(() => getCartTotal(items), [items]);
   const itemCount = useMemo(
@@ -181,7 +199,13 @@ export function CartDrawer({
     }
   };
 
+  const handleClearAll = () => {
+    setOrderCode(createOrderCode());
+    onClearCart();
+  };
+
   const whatsAppOrderUrl = items.length > 0 ? buildWhatsAppOrderUrl(ticketPayload) : undefined;
+  const urlTooLong = isWhatsAppUrlTooLong(whatsAppOrderUrl);
 
   return (
     <div
@@ -236,7 +260,7 @@ export function CartDrawer({
                 <span className="cart-swipe-hint">
                   Desliza a la izquierda para archivar o quitar
                 </span>
-                <button type="button" className="btn-link-danger" onClick={onClearCart}>
+                <button type="button" className="btn-link-danger" onClick={handleClearAll}>
                   Vaciar
                 </button>
               </div>
@@ -246,6 +270,10 @@ export function CartDrawer({
                   <SwipeableCartItem
                     key={item.key}
                     item={item}
+                    isOutOfStock={
+                      !item.productId.startsWith('unheval-') &&
+                      Boolean(outOfStockProductIds?.has(item.productId))
+                    }
                     onUpdateQuantity={onUpdateQuantity}
                     onArchiveItem={onArchiveItem}
                     onRemoveItem={onRemoveItem}
@@ -262,6 +290,7 @@ export function CartDrawer({
                     id="order-customer-name"
                     type="text"
                     className="field-input"
+                    maxLength={60}
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
                     placeholder="Ej. María Pérez"
@@ -276,6 +305,7 @@ export function CartDrawer({
                     id="order-notes"
                     type="text"
                     className="field-input"
+                    maxLength={140}
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     placeholder="Ej. Paso a recoger a las 4:00 p. m."
@@ -295,7 +325,7 @@ export function CartDrawer({
                 <div className="ticket-preview-frame">
                   <img
                     src={ticketPreviewSrc}
-                    alt={`Boleta de pedido ${orderCode} de Copias Gela`}
+                    alt={`Boleta de pedido ${orderCode} de ${STORE_CONFIG.name}`}
                     className="ticket-preview-img"
                   />
                 </div>
@@ -317,6 +347,13 @@ export function CartDrawer({
                   Si prefieres enviar la imagen, usa las opciones de abajo.
                 </p>
 
+                {urlTooLong && (
+                  <p className="boleta-wa-warning" role="note">
+                    El pedido es extenso para abrirlo directo en un enlace de WhatsApp. Si falla al
+                    abrir, usa «Copiar texto» y pégalo en el chat.
+                  </p>
+                )}
+
                 {statusMessage && (
                   <p className="ticket-status" role="status">
                     {statusMessage}
@@ -324,23 +361,23 @@ export function CartDrawer({
                 )}
 
                 <div className="ticket-secondary-actions">
-                  {canShareImage ? (
+                  <button
+                    type="button"
+                    className="button button-ghost boleta-action-btn"
+                    onClick={handleDownloadPng}
+                  >
+                    <StoreIcon name="download" size={16} />
+                    <span>Descargar PNG</span>
+                  </button>
+
+                  {canShareImage && (
                     <button
                       type="button"
                       className="button button-ghost boleta-action-btn"
                       onClick={handleSharePng}
                     >
                       <StoreIcon name="share" size={16} />
-                      <span>Compartir imagen</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="button button-ghost boleta-action-btn"
-                      onClick={handleDownloadPng}
-                    >
-                      <StoreIcon name="download" size={16} />
-                      <span>Descargar PNG</span>
+                      <span>Compartir</span>
                     </button>
                   )}
 
@@ -399,42 +436,26 @@ export function CartDrawer({
               <strong>{formatPrice(total)}</strong>
             </div>
             {whatsAppOrderUrl ? (
-              <Magnet
-                padding={80}
-                maxOffset={8}
-                magnetStrength={4}
-                spring={{ stiffness: 180, damping: 16, mass: 1 }}
-                wrapperClassName="magnet-wrap magnet-wrap-block"
+              <a
+                className="button button-primary drawer-checkout-btn"
+                href={whatsAppOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => onWhatsAppAction?.(whatsAppOrderUrl, event)}
               >
-                <a
-                  className="button button-primary drawer-checkout-btn"
-                  href={whatsAppOrderUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => onWhatsAppAction?.(whatsAppOrderUrl, event)}
-                >
-                  <StoreIcon name="whatsapp" size={18} />
-                  Enviar boleta por WhatsApp
-                </a>
-              </Magnet>
+                <StoreIcon name="whatsapp" size={18} />
+                Enviar boleta por WhatsApp
+              </a>
             ) : (
               <>
-                <Magnet
-                  padding={80}
-                  maxOffset={8}
-                  magnetStrength={4}
-                  spring={{ stiffness: 180, damping: 16, mass: 1 }}
-                  wrapperClassName="magnet-wrap magnet-wrap-block"
+                <button
+                  type="button"
+                  className="button button-primary drawer-checkout-btn"
+                  onClick={handleCopyText}
                 >
-                  <button
-                    type="button"
-                    className="button button-primary drawer-checkout-btn"
-                    onClick={handleCopyText}
-                  >
-                    <StoreIcon name={copiedText ? 'check' : 'copy'} size={18} />
-                    {copiedText ? 'Boleta copiada para WhatsApp' : 'Copiar boleta para WhatsApp'}
-                  </button>
-                </Magnet>
+                  <StoreIcon name={copiedText ? 'check' : 'copy'} size={18} />
+                  {copiedText ? 'Boleta copiada para WhatsApp' : 'Copiar boleta para WhatsApp'}
+                </button>
                 <p className="drawer-subtitle">Coordina disponibilidad y recojo en mostrador.</p>
               </>
             )}

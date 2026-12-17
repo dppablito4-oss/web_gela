@@ -8,6 +8,8 @@ interface FilterBarProps {
   activeCategoryLabel?: string;
   activeFacetCount: number;
   hasFilters: boolean;
+  isMobileFiltersOpen: boolean;
+  mobileFiltersId: string;
   onSortByChange: (value: SortOption) => void;
   onOpenMobileFilters: () => void;
   onReset: () => void;
@@ -20,6 +22,8 @@ export function FilterBar({
   activeCategoryLabel,
   activeFacetCount,
   hasFilters,
+  isMobileFiltersOpen,
+  mobileFiltersId,
   onSortByChange,
   onOpenMobileFilters,
   onReset,
@@ -29,7 +33,7 @@ export function FilterBar({
 
   return (
     <div className="catalog-toolbar">
-      <p className="results-count" role="status">
+      <p className="results-count">
         <strong>{countLabel}</strong>
         {activeCategoryLabel ? ` en ${activeCategoryLabel}` : ''}
         {trimmedSearch ? ` para “${trimmedSearch}”` : ''}
@@ -39,6 +43,8 @@ export function FilterBar({
         <button
           type="button"
           className="button button-ghost catalog-mobile-filters-btn"
+          aria-expanded={isMobileFiltersOpen}
+          aria-controls={mobileFiltersId}
           onClick={onOpenMobileFilters}
         >
           <StoreIcon name="sliders" size={16} brand />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LegalDocId } from '../data/legalDocuments';
+import { lockPageScroll } from '../utils/scrollLock';
 import { StoreIcon } from './StoreIcon';
 
 interface TermsGateModalProps {
@@ -18,11 +19,13 @@ export function TermsGateModal({ onOpenLegalDoc, onAccept, onCancel }: TermsGate
     if (!dialog) return;
     const previousFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const releaseScrollLock = lockPageScroll(dialog);
     dialog.showModal();
     checkboxRef.current?.focus();
 
     return () => {
       dialog.close();
+      releaseScrollLock();
       if (previousFocused?.isConnected) previousFocused.focus({ preventScroll: true });
     };
   }, []);

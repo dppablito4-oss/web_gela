@@ -130,13 +130,31 @@ export function ProductCarousel({
     return () => observer.disconnect();
   }, []);
 
+  const scrollRafRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== 0) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
+
+  const handleTrackScroll = useCallback(() => {
+    if (scrollRafRef.current !== 0) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = 0;
+      measureCarousel();
+    });
+  }, [measureCarousel]);
+
   const isAutoPlaying =
     autoPlayIntervalMs > 0 &&
     pageCount > 1 &&
     isInView &&
     isTabVisible &&
     !(pauseOnHover && isHovered) &&
-    !(pauseOnHover && isFocused) &&
+    !isFocused &&
     !isUserPaused &&
     !prefersReducedMotion;
 
@@ -208,11 +226,7 @@ export function ProductCarousel({
     }
   };
 
-  const handleFocus = (event: React.FocusEvent<HTMLElement>) => {
-    if ((event.target as HTMLElement).closest('.carousel-play-btn')) {
-      setIsFocused(false);
-      return;
-    }
+  const handleFocus = () => {
     setIsFocused(true);
   };
 
@@ -223,7 +237,7 @@ export function ProductCarousel({
         {subtitle && <p className="carousel-subtitle">{subtitle}</p>}
       </div>
 
-      <div className="carousel-controls" aria-label={`Controles de ${title}`}>
+      <div className="carousel-controls" role="group" aria-label={`Controles de ${title}`}>
         {autoPlayIntervalMs > 0 && pageCount > 1 && (
           <button
             type="button"
@@ -272,10 +286,9 @@ export function ProductCarousel({
     <div
       ref={trackRef}
       className="carousel-track"
-      role="region"
-      aria-labelledby={headingId}
       tabIndex={0}
-      onScroll={measureCarousel}
+      aria-label={`Lista deslizable de ${title}`}
+      onScroll={handleTrackScroll}
       onTouchStart={() => setResetTick((prev) => prev + 1)}
       onKeyDown={(event) => {
         if (event.key === 'ArrowRight') {
@@ -317,7 +330,7 @@ export function ProductCarousel({
     pageCount > 1 ? (
       <div
         className={`carousel-dots${isAutoPlaying ? ' is-autoplaying' : ''}`}
-        role="tablist"
+        role="group"
         aria-label={`Posiciones de ${title}`}
         style={{ '--carousel-interval': `${autoPlayIntervalMs}ms` } as React.CSSProperties}
       >
@@ -327,8 +340,7 @@ export function ProductCarousel({
             <button
               key={index}
               type="button"
-              role="tab"
-              aria-selected={isCurrent}
+              aria-current={isCurrent ? 'true' : undefined}
               aria-label={`Ir a posición ${index + 1} de ${pageCount}`}
               className={`carousel-dot${isCurrent ? ' is-active' : ''}`}
               onClick={() => scrollToDot(index)}

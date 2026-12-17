@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useScrollSpy } from '../hooks/useScrollSpy';
 import type { ThemeMode } from '../hooks/useTheme';
-import type { CategoryId, Product } from '../types/product';
-import { SearchAutocomplete } from './SearchAutocomplete';
 import { StoreBrand } from './StoreBrand';
 import { StoreIcon } from './StoreIcon';
 
@@ -12,42 +10,37 @@ export interface ScrollSpyLink {
 }
 
 export const SCROLLSPY_LINKS: ScrollSpyLink[] = [
-  { id: 'inicio', label: 'Inicio' },
-  { id: 'destacados', label: 'Destacados' },
   { id: 'catalogo', label: 'Catálogo' },
+  { id: 'destacados', label: 'Destacados' },
   { id: 'servicios', label: 'UNHEVAL' },
   { id: 'faq', label: 'Preguntas' },
   { id: 'visitanos', label: 'Visítanos' },
 ];
 
 interface HeaderProps {
-  search: string;
-  products: Product[];
-  onSearchChange: (value: string) => void;
-  onSearchSubmit: () => void;
-  onSelectProduct: (product: Product) => void;
-  onSelectCategory: (category: CategoryId) => void;
   onNavigateSection: (sectionId: string) => void;
   sectionLinks: ScrollSpyLink[];
   isProductDetail: boolean;
   cartCount: number;
   onOpenCart: () => void;
+  isFiltersOpen: boolean;
+  activeFiltersCount: number;
+  filtersDrawerId: string;
+  onToggleFilters: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
 
 export function Header({
-  search,
-  products,
-  onSearchChange,
-  onSearchSubmit,
-  onSelectProduct,
-  onSelectCategory,
   onNavigateSection,
   sectionLinks,
   isProductDetail,
   cartCount,
   onOpenCart,
+  isFiltersOpen,
+  activeFiltersCount,
+  filtersDrawerId,
+  onToggleFilters,
   theme,
   onToggleTheme,
 }: HeaderProps) {
@@ -83,33 +76,49 @@ export function Header({
   return (
     <header className="store-header" ref={headerRef}>
       <div className="container header-layout">
-        <StoreBrand onClick={(e) => handleNavClick(e, 'inicio')} />
-
-        <SearchAutocomplete
-          value={search}
-          products={products}
-          onChange={onSearchChange}
-          onSubmit={onSearchSubmit}
-          onSelectProduct={onSelectProduct}
-          onSelectCategory={onSelectCategory}
-        />
-
-        <div className="header-actions">
+        <div className="header-start">
           <button
-            className="header-cart-trigger"
             type="button"
-            aria-label={`Abrir pedido (${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'})`}
-            title="Ver mi pedido"
-            onClick={onOpenCart}
+            className={`header-menu-trigger${isFiltersOpen ? ' is-open' : ''}`}
+            aria-label={
+              isFiltersOpen
+                ? 'Cerrar menú de filtros y navegación'
+                : `Abrir menú de filtros${activeFiltersCount > 0 ? ` (${activeFiltersCount} activos)` : ''}`
+            }
+            aria-expanded={isFiltersOpen}
+            aria-controls={filtersDrawerId}
+            title="Filtros y menú"
+            onClick={onToggleFilters}
           >
-            <StoreIcon name="cart" size={18} />
-            {cartCount > 0 && (
-              <span className="header-cart-badge" aria-hidden="true">
-                {cartCount}
+            <StoreIcon name={isFiltersOpen ? 'close' : 'menu'} size={20} />
+            {activeFiltersCount > 0 && (
+              <span className="header-menu-badge" aria-hidden="true">
+                {activeFiltersCount}
               </span>
             )}
           </button>
 
+          <StoreBrand showSubtitle onClick={(e) => handleNavClick(e, 'inicio')} />
+        </div>
+
+        <nav className="header-nav" aria-label="Navegación principal">
+          {sectionLinks.map((item) => {
+            const isActive = !isProductDetail && activeSectionId === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={`header-nav-link${isActive ? ' is-active' : ''}`}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={(e) => handleNavClick(e, item.id)}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="header-actions">
           <button
             className="theme-toggle"
             type="button"
@@ -120,27 +129,22 @@ export function Header({
           >
             <StoreIcon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
           </button>
+
+          <button
+            className="header-cart-trigger"
+            type="button"
+            aria-label={`Abrir carrito (${cartCount} ${cartCount === 1 ? 'artículo' : 'artículos'})`}
+            title="Ver mi carrito"
+            onClick={onOpenCart}
+          >
+            <StoreIcon name="shoppingBag" size={17} />
+            <span className="header-cart-label">Carrito</span>
+            <span className="header-cart-badge" aria-hidden="true">
+              {cartCount}
+            </span>
+          </button>
         </div>
       </div>
-
-      <nav className="scrollspy-bar" aria-label="Navegación de secciones">
-        <div className="container scrollspy-inner">
-          {sectionLinks.map((item) => {
-            const isActive = !isProductDetail && activeSectionId === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className={`scrollspy-link${isActive ? ' is-active' : ''}`}
-                aria-current={isActive ? 'location' : undefined}
-                onClick={(e) => handleNavClick(e, item.id)}
-              >
-                {item.label}
-              </a>
-            );
-          })}
-        </div>
-      </nav>
     </header>
   );
 }

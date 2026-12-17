@@ -7,12 +7,13 @@ import { ProductPrice } from './ProductPrice';
 import { RatingStars } from './RatingStars';
 import { StoreIcon } from './StoreIcon';
 
-export type CardMediaRatio = 'square' | 'tall' | 'wide';
+export type CardMediaRatio = 'square' | 'tall' | 'wide' | 'landscape';
 
 const MEDIA_DIMENSIONS: Record<CardMediaRatio, { width: number; height: number }> = {
   square: { width: 400, height: 400 },
   tall: { width: 360, height: 450 },
   wide: { width: 450, height: 360 },
+  landscape: { width: 480, height: 360 },
 };
 
 interface ProductCardProps {
@@ -92,6 +93,9 @@ export function ProductCard({
         )}
 
         <div className="product-badges">
+          <span className="product-category-badge">
+            {CATEGORY_MAP[product.category]?.shortLabel ?? product.category}
+          </span>
           {soldOut ? (
             <span className="status-badge status-badge-soldout">Agotado</span>
           ) : (
@@ -119,7 +123,6 @@ export function ProductCard({
       </div>
 
       <div className="product-info">
-        <p className="product-category">{CATEGORY_MAP[product.category]?.label ?? product.category}</p>
         <h3>
           <button
             className="product-title"
@@ -130,15 +133,20 @@ export function ProductCard({
             <span className="product-title-text">{product.name}</span>
           </button>
         </h3>
-        <RatingStars
-          rating={product.rating}
-          reviewCount={product.reviewCount}
-          size={13}
-        />
-        <p className="product-unit">
-          {product.unit}
-          {variantSummary}
+        <p className="product-card-desc">
+          {product.shortDescription || product.description}
         </p>
+        <div className="product-meta-row">
+          <RatingStars
+            rating={product.rating}
+            reviewCount={product.reviewCount}
+            size={13}
+          />
+          <span className="product-unit">
+            {product.unit}
+            {variantSummary}
+          </span>
+        </div>
 
         <div className="product-bottom">
           <ProductPrice product={product} />

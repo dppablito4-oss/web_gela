@@ -16,6 +16,7 @@ import { ProductCarousel } from './components/ProductCarousel';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { ProductGrid } from './components/ProductGrid';
 import { ProductGridSkeleton } from './components/ProductGridSkeleton';
+import { SearchAutocomplete } from './components/SearchAutocomplete';
 import { ServicesSection } from './components/ServicesSection';
 import { StatsStrip } from './components/StatsStrip';
 import { TermsGateModal } from './components/TermsGateModal';
@@ -146,11 +147,10 @@ function getProductIdFromHash(): string | null {
 function scrollElementIntoView(sectionId: string) {
   const el = document.getElementById(sectionId);
   if (!el) return;
-  const headerOffset =
-    parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--store-header-height'),
-    ) || 108;
-  const desiredTop = headerOffset + 12;
+  const styles = getComputedStyle(document.documentElement);
+  const headerOffset = parseFloat(styles.getPropertyValue('--store-header-height')) || 76;
+  const searchOffset = parseFloat(styles.getPropertyValue('--store-search-height')) || 74;
+  const desiredTop = headerOffset + searchOffset + 12;
   const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - desiredTop);
   window.scrollTo({ top: targetTop, behavior: 'smooth' });
 
@@ -213,6 +213,23 @@ export default function App() {
   const detailTriggerRef = useRef<{ element: HTMLElement; selector?: string } | null>(null);
   const cartTriggerRef = useRef<HTMLElement | null>(null);
   const cartTriggerKindRef = useRef<'sticky' | 'floating' | 'header' | null>(null);
+  const searchShellRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const shell = searchShellRef.current;
+    if (!shell) return;
+    const root = document.documentElement;
+    const measureSearch = () => {
+      root.style.setProperty('--store-search-height', `${shell.offsetHeight}px`);
+    };
+    measureSearch();
+    const observer = new ResizeObserver(measureSearch);
+    observer.observe(shell);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--store-search-height');
+    };
+  }, [activeProductId]);
 
   useEffect(() => {
     if (catalog.source !== 'supabase' && catalog.source !== 'demo') return;
@@ -787,39 +804,56 @@ export default function App() {
       </div>
 
       <Header
-        search={filters.search}
-        products={enrichedProducts}
-        onSearchChange={(search) => setFilters((current) => ({ ...current, search }))}
-        onSearchSubmit={handleSearchSubmit}
-        onSelectProduct={openProductDetail}
-        onSelectCategory={handleFilterCategoryFromExternal}
         onNavigateSection={navigateToSection}
         sectionLinks={sectionLinks}
         isProductDetail={Boolean(activeProductId)}
         cartCount={cartCount}
         onOpenCart={openCart}
+        isFiltersOpen={isMobileFiltersOpen}
+        activeFiltersCount={
+          activeFacetCount +
+          (filters.onlyInStock ? 1 : 0) +
+          (filters.onlyNew ? 1 : 0) +
+          (filters.onlyFavorites ? 1 : 0)
+        }
+        filtersDrawerId="catalog-facets-drawer"
+        onToggleFilters={() => setIsMobileFiltersOpen((open) => !open)}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
 
       <main>
         {activeProduct ? (
-          <ProductDetailPage
-            key={activeProduct.id}
-            product={activeProduct}
-            relatedProducts={relatedProducts}
-            favoriteIds={validFavoriteIds}
-            isCartOpen={isCartOpen}
-            onToggleLike={toggleFavorite}
-            onBack={closeProductDetail}
-            onGoHome={() => navigateToSection('inicio')}
-            onSelectCategory={handleFilterCategoryFromExternal}
-            onSelectProduct={openProductDetail}
-            onAddToCart={addProductToCart}
-            onQuickAddRelated={(product) => addProductToCart(product, 1)}
-            onOpenCart={openCart}
-            onAddReview={addReview}
-          />
+          <>
+            <div ref={searchShellRef} className="sticky-search-shell is-stuck">
+              <div className="container sticky-search-inner">
+                <SearchAutocomplete
+                  value={filters.search}
+                  products={enrichedProducts}
+                  onChange={(search) => setFilters((current) => ({ ...current, search }))}
+                  onSubmit={handleSearchSubmit}
+                  onSelectProduct={openProductDetail}
+                  onSelectCategory={handleFilterCategoryFromExternal}
+                />
+              </div>
+            </div>
+            <ProductDetailPage
+              key={activeProduct.id}
+              product={activeProduct}
+              relatedProducts={relatedProducts}
+              favoriteIds={validFavoriteIds}
+              isCartOpen={isCartOpen}
+              onToggleLike={toggleFavorite}
+              onBack={closeProductDetail}
+              onGoHome={() => navigateToSection('inicio')}
+              onSelectCategory={handleFilterCategoryFromExternal}
+              onSelectProduct={openProductDetail}
+              onAddToCart={addProductToCart}
+              onQuickAddRelated={(product) => addProductToCart(product, 1)}
+              onOpenCart={openCart}
+              onAddReview={addReview}
+            />
+          </>
         ) : activeProductId ? (
           <div className="container pdp-page">
             {isCatalogLoading && catalog.products.length === 0 ? (
@@ -843,26 +877,29 @@ export default function App() {
         ) : (
           <>
             <Hero
+              products={featuredProducts}
               onHeroVisibilityChange={setIsHeroVisible}
               onNavigateSection={navigateToSection}
+              onAddToCart={addProductToCart}
+              onSelectProduct={openProductDetail}
+              onOpenCart={openCart}
             />
 
-            {/* Carrusel horizontal snap inmediatamente después del Hero */}
-            {featuredProducts.length > 0 && (
-              <ProductCarousel
-                id="destacados"
-                headingId="featured-carousel-heading"
-                title="Selección del mostrador"
-                products={featuredProducts}
-                favoriteIds={validFavoriteIds}
-                autoPlayIntervalMs={3800}
-                variant="mini-pdp"
-                pauseOnHover={true}
-                onToggleLike={toggleFavorite}
-                onSelectProduct={openProductDetail}
-                onAddToCart={(product) => addProductToCart(product, 1)}
-              />
-            )}
+            <div
+              ref={searchShellRef}
+              className={`sticky-search-shell${!isHeroVisible ? ' is-stuck' : ''}`}
+            >
+              <div className="container sticky-search-inner">
+                <SearchAutocomplete
+                  value={filters.search}
+                  products={enrichedProducts}
+                  onChange={(search) => setFilters((current) => ({ ...current, search }))}
+                  onSubmit={handleSearchSubmit}
+                  onSelectProduct={openProductDetail}
+                  onSelectCategory={handleFilterCategoryFromExternal}
+                />
+              </div>
+            </div>
 
             <div className="container catalog-container">
               <section
@@ -873,11 +910,11 @@ export default function App() {
                 <div className="section-heading">
                   <div>
                     <h2 id="catalog-heading" tabIndex={-1}>
-                      Catálogo de librería y útiles
+                      Catálogo escolar y de oficina
                     </h2>
                     <p>
                       {catalog.source === 'demo'
-                        ? 'Catálogo de muestra. Precios, fotos y disponibilidad referenciales.'
+                        ? 'Catálogo de muestra. Pasa el cursor sobre cualquier producto para ver otra vista y agrégalo al instante.'
                         : 'Consulta precios y disponibilidad con la tienda antes de coordinar el recojo.'}
                     </p>
                   </div>
@@ -924,122 +961,112 @@ export default function App() {
                   }
                 />
 
-                <div className="catalog-layout">
-                  <FacetedFiltersSidebar
-                    id="catalog-facets-drawer"
-                    filters={filters}
+                <div className="catalog-main">
+                  <FilterBar
+                    sortBy={filters.sortBy}
                     resultsCount={products.length}
+                    searchQuery={filters.search}
+                    activeCategoryLabel={activeCategoryLabel}
                     activeFacetCount={activeFacetCount}
-                    sizeFacets={sizeFacets}
-                    colorFacets={colorFacets}
-                    priceCeiling={priceCeiling}
-                    isMobileOpen={isMobileFiltersOpen}
-                    onCloseMobile={() => setIsMobileFiltersOpen(false)}
-                    onToggleSize={toggleSizeFacet}
-                    onToggleColor={toggleColorFacet}
-                    onMaxPriceChange={(maxPrice) =>
-                      setFilters((current) => ({ ...current, maxPrice }))
+                    hasFilters={hasFilters && products.length > 0}
+                    isMobileFiltersOpen={isMobileFiltersOpen}
+                    mobileFiltersId="catalog-facets-drawer"
+                    onSortByChange={(sortBy) =>
+                      setFilters((current) => ({ ...current, sortBy }))
                     }
-                    onReset={() =>
-                      setFilters((current) => ({
-                        ...current,
-                        selectedSizes: [],
-                        selectedColors: [],
-                        maxPrice: null,
-                      }))
-                    }
+                    onOpenMobileFilters={() => setIsMobileFiltersOpen(true)}
+                    onReset={() => {
+                      resetFilters();
+                      navigateToSection('catalogo');
+                    }}
                   />
 
-                  <div className="catalog-main">
-                    <FilterBar
-                      sortBy={filters.sortBy}
-                      resultsCount={products.length}
-                      searchQuery={filters.search}
-                      activeCategoryLabel={activeCategoryLabel}
-                      activeFacetCount={activeFacetCount}
-                      hasFilters={hasFilters && products.length > 0}
-                      isMobileFiltersOpen={isMobileFiltersOpen}
-                      mobileFiltersId="catalog-facets-drawer"
-                      onSortByChange={(sortBy) =>
-                        setFilters((current) => ({ ...current, sortBy }))
-                      }
-                      onOpenMobileFilters={() => setIsMobileFiltersOpen(true)}
-                      onReset={() => {
+                  <ActiveFilterChips
+                    filters={filters}
+                    colorFacets={colorFacets}
+                    onClearSearch={() =>
+                      setFilters((current) => ({ ...current, search: '' }))
+                    }
+                    onClearCategory={() =>
+                      setFilters((current) => ({ ...current, category: 'all' }))
+                    }
+                    onClearNew={() =>
+                      setFilters((current) => ({ ...current, onlyNew: false }))
+                    }
+                    onClearFavorites={() =>
+                      setFilters((current) => ({ ...current, onlyFavorites: false }))
+                    }
+                    onClearInStock={() =>
+                      setFilters((current) => ({ ...current, onlyInStock: false }))
+                    }
+                    onRemoveSize={toggleSizeFacet}
+                    onRemoveColor={toggleColorFacet}
+                    onResetPrice={() =>
+                      setFilters((current) => ({ ...current, maxPrice: null }))
+                    }
+                    onResetAll={resetFilters}
+                  />
+
+                  {isCatalogLoading && catalog.products.length === 0 ? (
+                    <ProductGridSkeleton />
+                  ) : catalog.source === 'unavailable' ? (
+                    <EmptyState
+                      variant="search"
+                      title="No pudimos cargar el catálogo"
+                      description="Intenta conectarte nuevamente para consultar los productos."
+                      actionLabel="Reintentar"
+                      onAction={() => void refreshCatalog()}
+                    />
+                  ) : catalog.products.length === 0 ? (
+                    <p role="status">Por el momento no hay productos publicados en el catálogo.</p>
+                  ) : products.length > 0 ? (
+                    <ProductGrid
+                      products={products}
+                      favoriteIds={validFavoriteIds}
+                      onToggleLike={toggleFavorite}
+                      onSelectProduct={openProductDetail}
+                      onAddToCart={(product) => addProductToCart(product, 1)}
+                    />
+                  ) : filters.onlyFavorites && validFavoriteIds.length === 0 ? (
+                    <EmptyState
+                      variant="favorites"
+                      title="Aún no tienes productos guardados"
+                      description="Toca el ícono de corazón en cualquier artículo para guardarlo aquí en tu navegador sin necesidad de cuenta."
+                      actionLabel="Ver todo el catálogo"
+                      onAction={resetFilters}
+                    />
+                  ) : (
+                    <EmptyState
+                      variant="search"
+                      title="No encontramos productos con esos filtros"
+                      description="Prueba limpiar los filtros de tamaño, color o precio para explorar todo el surtido de Copias Gela."
+                      actionLabel="Limpiar filtros"
+                      onAction={() => {
                         resetFilters();
                         navigateToSection('catalogo');
                       }}
                     />
-
-                    <ActiveFilterChips
-                      filters={filters}
-                      colorFacets={colorFacets}
-                      onClearSearch={() =>
-                        setFilters((current) => ({ ...current, search: '' }))
-                      }
-                      onClearCategory={() =>
-                        setFilters((current) => ({ ...current, category: 'all' }))
-                      }
-                      onClearNew={() =>
-                        setFilters((current) => ({ ...current, onlyNew: false }))
-                      }
-                      onClearFavorites={() =>
-                        setFilters((current) => ({ ...current, onlyFavorites: false }))
-                      }
-                      onClearInStock={() =>
-                        setFilters((current) => ({ ...current, onlyInStock: false }))
-                      }
-                      onRemoveSize={toggleSizeFacet}
-                      onRemoveColor={toggleColorFacet}
-                      onResetPrice={() =>
-                        setFilters((current) => ({ ...current, maxPrice: null }))
-                      }
-                      onResetAll={resetFilters}
-                    />
-
-                    {isCatalogLoading && catalog.products.length === 0 ? (
-                      <ProductGridSkeleton />
-                    ) : catalog.source === 'unavailable' ? (
-                      <EmptyState
-                        variant="search"
-                        title="No pudimos cargar el catálogo"
-                        description="Intenta conectarte nuevamente para consultar los productos."
-                        actionLabel="Reintentar"
-                        onAction={() => void refreshCatalog()}
-                      />
-                    ) : catalog.products.length === 0 ? (
-                      <p role="status">Por el momento no hay productos publicados en el catálogo.</p>
-                    ) : products.length > 0 ? (
-                      <ProductGrid
-                        products={products}
-                        favoriteIds={validFavoriteIds}
-                        onToggleLike={toggleFavorite}
-                        onSelectProduct={openProductDetail}
-                        onAddToCart={(product) => addProductToCart(product, 1)}
-                      />
-                    ) : filters.onlyFavorites && validFavoriteIds.length === 0 ? (
-                      <EmptyState
-                        variant="favorites"
-                        title="Aún no tienes productos guardados"
-                        description="Toca el ícono de corazón en cualquier artículo para guardarlo aquí en tu navegador sin necesidad de cuenta."
-                        actionLabel="Ver todo el catálogo"
-                        onAction={resetFilters}
-                      />
-                    ) : (
-                      <EmptyState
-                        variant="search"
-                        title="No encontramos productos con esos filtros"
-                        description="Prueba limpiar los filtros de tamaño, color o precio para explorar todo el surtido de Copias Gela."
-                        actionLabel="Limpiar filtros"
-                        onAction={() => {
-                          resetFilters();
-                          navigateToSection('catalogo');
-                        }}
-                      />
-                    )}
-                  </div>
+                  )}
                 </div>
               </section>
             </div>
+
+            {featuredProducts.length > 0 && (
+              <ProductCarousel
+                id="destacados"
+                headingId="featured-carousel-heading"
+                title="Selección del mostrador"
+                subtitle="Útiles y básicos listos para sumar a tu pedido."
+                products={featuredProducts}
+                favoriteIds={validFavoriteIds}
+                autoPlayIntervalMs={3800}
+                variant="mini-pdp"
+                pauseOnHover={true}
+                onToggleLike={toggleFavorite}
+                onSelectProduct={openProductDetail}
+                onAddToCart={(product) => addProductToCart(product, 1)}
+              />
+            )}
 
             <ServicesSection onAddExamToCart={upsertCartItem} onOpenCart={openCart} />
 
@@ -1055,6 +1082,45 @@ export default function App() {
           </>
         )}
       </main>
+
+      <FacetedFiltersSidebar
+        id="catalog-facets-drawer"
+        filters={filters}
+        resultsCount={products.length}
+        activeFacetCount={activeFacetCount}
+        isOpen={isMobileFiltersOpen}
+        sizeFacets={sizeFacets}
+        colorFacets={colorFacets}
+        priceCeiling={priceCeiling}
+        sectionLinks={sectionLinks}
+        onNavigateSection={navigateToSection}
+        onClose={() => setIsMobileFiltersOpen(false)}
+        onToggleInStock={() =>
+          setFilters((current) => ({ ...current, onlyInStock: !current.onlyInStock }))
+        }
+        onToggleNew={() =>
+          setFilters((current) => ({ ...current, onlyNew: !current.onlyNew }))
+        }
+        onToggleFavorites={() =>
+          setFilters((current) => ({ ...current, onlyFavorites: !current.onlyFavorites }))
+        }
+        onToggleSize={toggleSizeFacet}
+        onToggleColor={toggleColorFacet}
+        onMaxPriceChange={(maxPrice) =>
+          setFilters((current) => ({ ...current, maxPrice }))
+        }
+        onReset={() =>
+          setFilters((current) => ({
+            ...current,
+            onlyInStock: false,
+            onlyNew: false,
+            onlyFavorites: false,
+            selectedSizes: [],
+            selectedColors: [],
+            maxPrice: null,
+          }))
+        }
+      />
 
       <Footer
         theme={theme}

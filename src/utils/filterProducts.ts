@@ -51,7 +51,7 @@ export function filterAndSortProducts(
       return false;
     }
 
-    if (filters.maxPrice > 0 && product.price > filters.maxPrice) {
+    if (filters.maxPrice !== null && product.price > filters.maxPrice) {
       return false;
     }
 

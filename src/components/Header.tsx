@@ -32,6 +32,7 @@ interface HeaderProps {
   onFilterFavorites: () => void;
   onNavigateSection: (sectionId: string) => void;
   activeSectionId: string;
+  sectionLinks: ScrollSpyLink[];
   isProductDetail: boolean;
   favoriteCount: number;
   theme: ThemeMode;
@@ -49,6 +50,7 @@ export function Header({
   onFilterFavorites,
   onNavigateSection,
   activeSectionId,
+  sectionLinks,
   isProductDetail,
   favoriteCount,
   theme,
@@ -116,7 +118,7 @@ export function Header({
 
       <nav className="scrollspy-bar" aria-label="Navegación de secciones">
         <div className="container scrollspy-inner">
-          {SCROLLSPY_LINKS.map((item) => {
+          {sectionLinks.map((item) => {
             const isActive = !isProductDetail && activeSectionId === item.id;
             return (
               <a

@@ -1,10 +1,13 @@
-import { PRODUCTS as DEFAULT_PRODUCTS } from '../data/products';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import type { ColorVariant, OptionVariant, Product, ProductSpec } from '../types/product';
 
-const LOCAL_CATALOG_KEY = 'copias-gela-cms-products-v1';
-const CLOUD_CATALOG_KEY = 'copias-gela-cloud-products-v1';
+const CLOUD_CATALOG_KEY = `copias-gela-catalog:${import.meta.env.VITE_SUPABASE_URL}`;
 const PRODUCTS_TABLE = 'copias_gela_products';
+
+export interface CatalogSnapshot {
+  products: Product[];
+  source: 'supabase' | 'cache' | 'demo' | 'unavailable';
+}
 
 interface SupabaseProductRow {
   id: string;
@@ -25,9 +28,13 @@ interface SupabaseProductRow {
   color_variants: ColorVariant[] | null;
   option_variants: OptionVariant[] | null;
   option_label: string | null;
+  created_at?: string;
 }
 
 function fromSupabaseRow(row: SupabaseProductRow): Product {
+  const options = Array.isArray(row.option_variants) ? row.option_variants : [];
+  const optionLabel = row.option_label ?? undefined;
+  const publishedAt = Date.parse(row.created_at ?? '');
   return {
     id: row.id,
     name: row.name,
@@ -40,13 +47,17 @@ function fromSupabaseRow(row: SupabaseProductRow): Product {
     image: row.image,
     imageAlt: row.image_alt || row.name,
     inStock: row.in_stock,
+    isNew: publishedAt >= Date.now() - 30 * 86_400_000,
     featured: row.featured,
     badge: row.badge ?? undefined,
     specs: Array.isArray(row.specs) ? row.specs : [],
     tags: Array.isArray(row.tags) ? row.tags : [],
     colorVariants: Array.isArray(row.color_variants) ? row.color_variants : [],
-    optionVariants: Array.isArray(row.option_variants) ? row.option_variants : [],
-    optionLabel: row.option_label ?? undefined,
+    optionVariants: options,
+    optionLabel,
+    sizeOptions: options,
+    sizeLabel: optionLabel,
+    sizeFacets: options.map((option) => option.label),
   };
 }
 
@@ -73,97 +84,67 @@ function toSupabaseRow(product: Product): SupabaseProductRow {
   };
 }
 
-function readLocalCatalog(key = LOCAL_CATALOG_KEY): Product[] {
+function readCatalogCache(): Product[] | null {
   try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return DEFAULT_PRODUCTS;
-    const parsed = JSON.parse(raw) as Product[];
-    return Array.isArray(parsed) ? parsed : DEFAULT_PRODUCTS;
+    const raw = window.localStorage.getItem(CLOUD_CATALOG_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
   } catch {
-    return DEFAULT_PRODUCTS;
+    return null;
   }
 }
 
-function writeLocalCatalog(products: Product[], key = LOCAL_CATALOG_KEY): void {
+export function cacheCatalogProducts(products: Product[]): void {
   try {
-    window.localStorage.setItem(key, JSON.stringify(products));
+    window.localStorage.setItem(CLOUD_CATALOG_KEY, JSON.stringify(products));
   } catch {
-    // Ignora si el almacenamiento está restringido
+    // Ignora si el almacenamiento está restringido.
   }
 }
 
-export async function fetchCatalogProducts(): Promise<{
-  products: Product[];
-  source: 'supabase' | 'local';
-  error?: string;
-}> {
-  if (isSupabaseConfigured && supabase) {
+export async function fetchCatalogProducts(signal: AbortSignal): Promise<CatalogSnapshot> {
+  if (!supabase) throw new Error('El catálogo de Supabase no está configurado.');
+
+  const pageSize = 500;
+  const products: Product[] = [];
+  for (let start = 0; !signal.aborted; start += pageSize) {
     const { data, error } = await supabase
       .from(PRODUCTS_TABLE)
       .select('*')
-      .order('created_at', { ascending: true });
-
-    if (!error && data) {
-      const products = (data as SupabaseProductRow[]).map(fromSupabaseRow);
-      writeLocalCatalog(products, CLOUD_CATALOG_KEY);
-      return {
-        products,
-        source: 'supabase',
-      };
-    }
+      .order('created_at')
+      .order('id')
+      .range(start, start + pageSize - 1)
+      .abortSignal(signal);
 
     if (error) {
-      return {
-        products: readLocalCatalog(CLOUD_CATALOG_KEY),
-        source: 'local',
-        error: `No se pudo leer Supabase (${error.message}). Se muestra el catálogo local.`,
-      };
+      const cached = readCatalogCache();
+      return cached ? { products: cached, source: 'cache' } : { products: [], source: 'unavailable' };
     }
+    products.push(...(data as SupabaseProductRow[]).map(fromSupabaseRow));
+    if (data.length < pageSize) break;
   }
 
-  return {
-    products: readLocalCatalog(),
-    source: 'local',
-  };
+  return { products, source: 'supabase' };
 }
 
 export async function saveProductRecord(
   product: Product,
-  currentProducts: Product[],
-): Promise<{ products: Product[]; savedTo: 'supabase' | 'local' }> {
-  const exists = currentProducts.some((item) => item.id === product.id);
-  const nextProducts = exists
-    ? currentProducts.map((item) => (item.id === product.id ? product : item))
-    : [product, ...currentProducts];
+  editingExisting: boolean,
+): Promise<Product> {
+  if (!supabase) throw new Error('El catálogo de Supabase no está configurado.');
 
-  if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from(PRODUCTS_TABLE).upsert(toSupabaseRow(product));
-    if (error) throw new Error(`No se pudo guardar en Supabase: ${error.message}`);
-    writeLocalCatalog(nextProducts, CLOUD_CATALOG_KEY);
-    return { products: nextProducts, savedTo: 'supabase' };
-  }
-  writeLocalCatalog(nextProducts);
-
-  return { products: nextProducts, savedTo: 'local' };
+  const table = supabase.from(PRODUCTS_TABLE);
+  const row = toSupabaseRow(product);
+  const operation = editingExisting ? table.update(row).eq('id', product.id) : table.insert(row);
+  const { data, error } = await operation.select('*').single();
+  if (error) throw new Error(`No se pudo guardar en Supabase: ${error.message}`);
+  return fromSupabaseRow(data as SupabaseProductRow);
 }
 
-export async function deleteProductRecord(
-  productId: string,
-  currentProducts: Product[],
-): Promise<{ products: Product[]; savedTo: 'supabase' | 'local' }> {
-  const nextProducts = currentProducts.filter((item) => item.id !== productId);
-  if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from(PRODUCTS_TABLE).delete().eq('id', productId).select('id').single();
-    if (error) throw new Error(`No se pudo eliminar en Supabase: ${error.message}`);
-    writeLocalCatalog(nextProducts, CLOUD_CATALOG_KEY);
-    return { products: nextProducts, savedTo: 'supabase' };
-  }
-  writeLocalCatalog(nextProducts);
+export async function deleteProductRecord(productId: string): Promise<void> {
+  if (!supabase) throw new Error('El catálogo de Supabase no está configurado.');
 
-  return { products: nextProducts, savedTo: 'local' };
-}
-
-export function resetLocalCatalog(): Product[] {
-  writeLocalCatalog(DEFAULT_PRODUCTS);
-  return DEFAULT_PRODUCTS;
+  const { error } = await supabase.from(PRODUCTS_TABLE).delete().eq('id', productId).select('id').single();
+  if (error) throw new Error(`No se pudo eliminar en Supabase: ${error.message}`);
 }

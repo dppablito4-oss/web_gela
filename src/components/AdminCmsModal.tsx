@@ -3,25 +3,26 @@ import type { Session } from '@supabase/supabase-js';
 import { CATEGORIES } from '../data/categories';
 import { DEFAULT_COLOR_PALETTE } from '../data/variants';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { CatalogSnapshot } from '../services/catalogService';
+import '../styles/cms.css';
 import type { CategoryId, ColorVariant, OptionVariant, Product } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import { ProductImage } from './ProductImage';
 import { StoreIcon } from './StoreIcon';
 
 interface AdminCmsModalProps {
-  isOpen: boolean;
   products: Product[];
-  catalogSource: 'supabase' | 'local';
-  catalogError?: string;
+  catalogSource: CatalogSnapshot['source'];
+  isCatalogLoading: boolean;
+  onRetry: () => void;
   onClose: () => void;
-  onSaveProduct: (product: Product) => Promise<void>;
+  onSaveProduct: (product: Product, editingExisting: boolean) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
-  onResetCatalog: () => void;
 }
 
 function createEmptyProduct(category: CategoryId): Product {
   return {
-    id: `prod-${Date.now()}`,
+    id: `prod-${crypto.randomUUID()}`,
     name: '',
     category,
     brand: 'Varias marcas',
@@ -43,16 +44,17 @@ function createEmptyProduct(category: CategoryId): Product {
 }
 
 export function AdminCmsModal({
-  isOpen,
   products,
   catalogSource,
-  catalogError,
+  isCatalogLoading,
+  onRetry,
   onClose,
   onSaveProduct,
   onDeleteProduct,
-  onResetCatalog,
 }: AdminCmsModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>('cuadernos');
   const [draft, setDraft] = useState<Product>(() => createEmptyProduct('cuadernos'));
   const [isEditingExisting, setIsEditingExisting] = useState(false);
@@ -64,8 +66,9 @@ export function AdminCmsModal({
   const [session, setSession] = useState<Session | null>();
   const [authFeedback, setAuthFeedback] = useState('');
   const [authPending, setAuthPending] = useState(false);
-  const canEdit = !isSupabaseConfigured
-    || (session?.user.is_anonymous === false && session.user.app_metadata.copias_gela_admin === true);
+  const isAdmin = session?.user.is_anonymous === false
+    && session.user.app_metadata.copias_gela_admin === true;
+  const canEdit = isAdmin && catalogSource === 'supabase' && !isCatalogLoading;
 
   useEffect(() => {
     if (!supabase) return;
@@ -76,31 +79,23 @@ export function AdminCmsModal({
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    dialog.showModal();
     closeButtonRef.current?.focus();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      dialog.close();
       document.body.style.overflow = originalOverflow;
     };
-  }, [isOpen, onClose]);
+  }, []);
 
   const productsInCategory = useMemo(
     () => products.filter((item) => item.category === selectedCategory),
     [products, selectedCategory],
   );
-
-  if (!isOpen) return null;
 
   const handleSignIn = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -113,7 +108,9 @@ export function AdminCmsModal({
         email: String(form.get('email')).trim(),
         password: String(form.get('password')),
       });
-      if (error) setAuthFeedback('No se pudo iniciar sesión. Verifica tus datos e inténtalo de nuevo.');
+      if (error) throw error;
+    } catch {
+      setAuthFeedback('No se pudo iniciar sesión. Verifica tus datos e inténtalo de nuevo.');
     } finally {
       setAuthPending(false);
     }
@@ -125,14 +122,16 @@ export function AdminCmsModal({
     setAuthFeedback('');
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
-      if (error) setAuthFeedback('No se pudo cerrar la sesión.');
+      if (error) throw error;
+    } catch {
+      setAuthFeedback('No se pudo cerrar la sesión.');
     } finally {
       setAuthPending(false);
     }
   };
 
-  const handleDelete = async (productId: string) => {
-    if (saving) return;
+  const handleDelete = async ({ id: productId, name }: Product) => {
+    if (!canEdit || saving || !window.confirm(`¿Eliminar «${name}» del catálogo?`)) return;
     setSaving(true);
     setFeedback('');
     try {
@@ -165,6 +164,7 @@ export function AdminCmsModal({
     });
     setIsEditingExisting(true);
     setFeedback('');
+    nameInputRef.current?.focus();
   };
 
   const handleTogglePaletteColor = (color: ColorVariant) => {
@@ -213,7 +213,7 @@ export function AdminCmsModal({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving) return;
+    if (!canEdit || saving) return;
     if (!draft.name.trim()) {
       setFeedback('Ingresa el nombre del producto antes de guardar.');
       return;
@@ -239,7 +239,7 @@ export function AdminCmsModal({
         ],
       };
 
-      await onSaveProduct(normalizedProduct);
+      await onSaveProduct(normalizedProduct, isEditingExisting);
       setFeedback(
         isEditingExisting
           ? 'Producto actualizado correctamente.'
@@ -255,45 +255,24 @@ export function AdminCmsModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
+    <dialog
+      ref={dialogRef}
+      className={`cms-dialog${canEdit ? ' cms-dialog--editor' : ''}`}
+      aria-labelledby="cms-modal-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
       }}
     >
-      <div
-        className="modal-dialog cms-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cms-modal-title"
-      >
         <div className="cms-header">
           <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-              <h2 id="cms-modal-title" className="drawer-title">
-                Panel Admin CMS — Copias Gela
-              </h2>
-              <span className={`badge ${catalogSource === 'supabase' ? 'badge-accent' : 'badge-warm'}`}>
-                {catalogSource === 'supabase'
-                  ? 'Conectado a Supabase'
-                  : isSupabaseConfigured
-                    ? 'Supabase con respaldo local'
-                    : 'Modo local (listo para Supabase)'}
-              </span>
-            </div>
-            <p className="drawer-subtitle">
-              Organiza productos por categoría, sube URLs de imágenes y agrega variantes de colores
-              o marcas (Report, Milenium y más).
-            </p>
+            <h2 id="cms-modal-title" className="drawer-title">Administración del catálogo</h2>
+            <p className="drawer-subtitle">Copias Gela</p>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
-            className="modal-close"
-            style={{ position: 'static', float: 'none' }}
+            className="dialog-close"
             onClick={onClose}
             aria-label="Cerrar panel de administración"
           >
@@ -301,29 +280,29 @@ export function AdminCmsModal({
           </button>
         </div>
 
-        {catalogError && <p role="status">{catalogError}</p>}
+        {!isSupabaseConfigured && <p role="status">El panel se habilita al configurar Supabase.</p>}
         {isSupabaseConfigured && (
           <div className="cms-form">
             {session === undefined && <p role="status">Comprobando sesión…</p>}
             {session === null && (
-              <form className="cms-form-grid" onSubmit={handleSignIn}>
+              <form className="cms-login-form" onSubmit={handleSignIn}>
                 <div className="form-field">
-                  <label className="filter-label" htmlFor="cms-email">Correo de administrador</label>
-                  <input className="text-input" id="cms-email" name="email" type="email" autoComplete="username" required />
+                  <label className="field-label" htmlFor="cms-email">Correo de administrador</label>
+                  <input className="field-input" id="cms-email" name="email" type="email" autoComplete="username" required />
                 </div>
                 <div className="form-field">
-                  <label className="filter-label" htmlFor="cms-password">Contraseña</label>
-                  <input className="text-input" id="cms-password" name="password" type="password" autoComplete="current-password" required />
+                  <label className="field-label" htmlFor="cms-password">Contraseña</label>
+                  <input className="field-input" id="cms-password" name="password" type="password" autoComplete="current-password" required />
                 </div>
-                <button type="submit" className="btn btn-primary" disabled={authPending}>
+                <button type="submit" className="button button-primary" disabled={authPending}>
                   {authPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
                 </button>
               </form>
             )}
             {session && (
               <div className="cms-panel-bar">
-                <p>{canEdit ? session.user.email : 'Esta cuenta no tiene acceso al CMS de Copias Gela.'}</p>
-                <button type="button" className="btn btn-secondary" disabled={authPending || saving} onClick={() => void handleSignOut()}>
+                <p>{isAdmin ? session.user.email : 'Esta cuenta no tiene acceso al CMS de Copias Gela.'}</p>
+                <button type="button" className="button button-ghost" disabled={authPending || saving} onClick={() => void handleSignOut()}>
                   Cerrar sesión
                 </button>
               </div>
@@ -332,16 +311,23 @@ export function AdminCmsModal({
           </div>
         )}
 
+        {isAdmin && !canEdit && (
+          <div className="cms-panel-bar">
+            <p role="status">{isCatalogLoading ? 'Cargando catálogo…' : 'No se pudo conectar al catálogo de Supabase.'}</p>
+            {!isCatalogLoading && (
+              <button type="button" className="button button-ghost" onClick={onRetry}>Reintentar</button>
+            )}
+          </div>
+        )}
+
         {canEdit && <>
-        <div className="category-strip" role="tablist" aria-label="Categorías del CMS">
+        <div className="cms-category-strip" role="group" aria-label="Categorías del CMS">
           {CATEGORIES.map((cat) => {
             const count = products.filter((p) => p.category === cat.id).length;
             return (
               <button
                 key={cat.id}
                 type="button"
-                role="tab"
-                aria-selected={selectedCategory === cat.id}
                 className="category-pill"
                 aria-pressed={selectedCategory === cat.id}
                 onClick={() => handleSelectCategory(cat.id)}
@@ -359,11 +345,12 @@ export function AdminCmsModal({
               <h3>Productos en esta categoría ({productsInCategory.length})</h3>
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '36px', padding: '6px 14px', fontSize: '0.82rem' }}
+                className="button button-ghost"
                 onClick={() => {
                   setDraft(createEmptyProduct(selectedCategory));
                   setIsEditingExisting(false);
+                  setFeedback('');
+                  nameInputRef.current?.focus();
                 }}
               >
                 + Nuevo
@@ -383,17 +370,16 @@ export function AdminCmsModal({
                   <div className="cms-row-actions">
                     <button
                       type="button"
-                      className="btn btn-ghost"
-                      style={{ minHeight: '34px', padding: '4px 10px', fontSize: '0.82rem' }}
+                      className="text-link"
                       onClick={() => handleEditProduct(item)}
                     >
                       Editar
                     </button>
                     <button
                       type="button"
-                      className="btn-link-danger"
+                      className="text-link cms-danger"
                       disabled={saving}
-                      onClick={() => void handleDelete(item.id)}
+                      onClick={() => void handleDelete(item)}
                     >
                       Eliminar
                     </button>
@@ -401,20 +387,6 @@ export function AdminCmsModal({
                 </li>
               ))}
             </ul>
-
-            {!isSupabaseConfigured && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                style={{ marginTop: '12px', fontSize: '0.82rem' }}
-                onClick={() => {
-                  onResetCatalog();
-                  setFeedback('Catálogo restablecido a los productos base.');
-                }}
-              >
-                Restablecer catálogo base
-              </button>
-            )}
           </div>
 
           <form className="cms-form" onSubmit={handleSubmit}>
@@ -422,13 +394,14 @@ export function AdminCmsModal({
 
             <div className="cms-form-grid">
               <div className="form-field">
-                <label htmlFor="cms-name" className="filter-label">
+                <label htmlFor="cms-name" className="field-label">
                   Nombre del producto *
                 </label>
                 <input
+                  ref={nameInputRef}
                   id="cms-name"
                   type="text"
-                  className="text-input"
+                  className="field-input"
                   value={draft.name}
                   onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Ej. Papel Bond A4 75 g"
@@ -437,12 +410,12 @@ export function AdminCmsModal({
               </div>
 
               <div className="form-field">
-                <label htmlFor="cms-category" className="filter-label">
+                <label htmlFor="cms-category" className="field-label">
                   Categoría
                 </label>
                 <select
                   id="cms-category"
-                  className="filter-select"
+                  className="field-select"
                   value={draft.category}
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, category: e.target.value as CategoryId }))
@@ -457,13 +430,13 @@ export function AdminCmsModal({
               </div>
 
               <div className="form-field">
-                <label htmlFor="cms-brand" className="filter-label">
+                <label htmlFor="cms-brand" className="field-label">
                   Marca
                 </label>
                 <input
                   id="cms-brand"
                   type="text"
-                  className="text-input"
+                  className="field-input"
                   value={draft.brand}
                   onChange={(e) => setDraft((prev) => ({ ...prev, brand: e.target.value }))}
                   placeholder="Ej. Report, Milenium, APU"
@@ -471,15 +444,15 @@ export function AdminCmsModal({
               </div>
 
               <div className="form-field">
-                <label htmlFor="cms-price" className="filter-label">
+                <label htmlFor="cms-price" className="field-label">
                   Precio (S/)
                 </label>
                 <input
                   id="cms-price"
                   type="number"
                   min="0"
-                  step="0.1"
-                  className="text-input"
+                  step="0.01"
+                  className="field-input"
                   value={draft.price}
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, price: Number(e.target.value) || 0 }))
@@ -488,13 +461,13 @@ export function AdminCmsModal({
               </div>
 
               <div className="form-field">
-                <label htmlFor="cms-unit" className="filter-label">
+                <label htmlFor="cms-unit" className="field-label">
                   Presentación / Unidad
                 </label>
                 <input
                   id="cms-unit"
                   type="text"
-                  className="text-input"
+                  className="field-input"
                   value={draft.unit}
                   onChange={(e) => setDraft((prev) => ({ ...prev, unit: e.target.value }))}
                   placeholder="Unidad, Paquete x 500 hojas, Caja"
@@ -502,13 +475,13 @@ export function AdminCmsModal({
               </div>
 
               <div className="form-field">
-                <label htmlFor="cms-image" className="filter-label">
+                <label htmlFor="cms-image" className="field-label">
                   URL de imagen del producto
                 </label>
                 <input
                   id="cms-image"
                   type="url"
-                  className="text-input"
+                  className="field-input"
                   value={draft.image}
                   onChange={(e) => setDraft((prev) => ({ ...prev, image: e.target.value }))}
                   placeholder="https://..."
@@ -527,13 +500,13 @@ export function AdminCmsModal({
             )}
 
             <div className="form-field">
-              <label htmlFor="cms-short-desc" className="filter-label">
+              <label htmlFor="cms-short-desc" className="field-label">
                 Descripción corta
               </label>
               <input
                 id="cms-short-desc"
                 type="text"
-                className="text-input"
+                className="field-input"
                 value={draft.shortDescription}
                 onChange={(e) =>
                   setDraft((prev) => ({ ...prev, shortDescription: e.target.value }))
@@ -543,7 +516,18 @@ export function AdminCmsModal({
             </div>
 
             <div className="form-field">
-              <span className="filter-label">Variantes de color (primarios, secundarios y más)</span>
+              <label htmlFor="cms-description" className="field-label">Descripción en la ficha</label>
+              <textarea
+                id="cms-description"
+                className="field-input field-textarea"
+                rows={3}
+                value={draft.description}
+                onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
+              />
+            </div>
+
+            <div className="form-field">
+              <span className="field-label">Variantes de color (primarios, secundarios y más)</span>
               <div className="cms-color-chips">
                 {DEFAULT_COLOR_PALETTE.map((color) => {
                   const active = (draft.colorVariants ?? []).some((c) => c.id === color.id);
@@ -552,6 +536,7 @@ export function AdminCmsModal({
                       key={color.id}
                       type="button"
                       className={`color-chip-btn ${active ? 'is-active' : ''}`}
+                      aria-pressed={active}
                       onClick={() => handleTogglePaletteColor(color)}
                     >
                       <span
@@ -575,14 +560,15 @@ export function AdminCmsModal({
                 />
                 <input
                   type="text"
-                  className="text-input"
+                  className="field-input"
                   value={customColorName}
                   onChange={(e) => setCustomColorName(e.target.value)}
-                  placeholder="Nuevo color (ej. Turquesa, Dorado)"
+                  aria-label="Nombre del color personalizado"
+                  placeholder="Ej. Turquesa"
                 />
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="button button-ghost"
                   onClick={handleAddCustomColor}
                 >
                   Añadir color
@@ -591,20 +577,21 @@ export function AdminCmsModal({
             </div>
 
             <div className="form-field">
-              <span className="filter-label">
+              <span className="field-label">
                 Opciones de marca o formato (ej. Report, Milenium, A4, A5)
               </span>
               <div className="cms-inline-adder">
                 <input
                   type="text"
-                  className="text-input"
+                  className="field-input"
                   value={optionInput}
                   onChange={(e) => setOptionInput(e.target.value)}
-                  placeholder="Agregar marca o formato..."
+                  aria-label="Nombre de la opción de marca o formato"
+                  placeholder="Ej. Formato A4"
                 />
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="button button-ghost"
                   onClick={handleAddOptionVariant}
                 >
                   Añadir opción
@@ -634,13 +621,22 @@ export function AdminCmsModal({
               )}
             </div>
 
-            <label className="filter-checkbox" style={{ alignSelf: 'flex-start' }}>
+            <label className="cms-checkbox">
               <input
                 type="checkbox"
                 checked={draft.inStock}
                 onChange={(e) => setDraft((prev) => ({ ...prev, inStock: e.target.checked }))}
               />
               <span>Disponible en stock</span>
+            </label>
+
+            <label className="cms-checkbox">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.featured)}
+                onChange={(event) => setDraft((current) => ({ ...current, featured: event.target.checked }))}
+              />
+              <span>Mostrar en la selección del mostrador</span>
             </label>
 
             {feedback && (
@@ -650,7 +646,7 @@ export function AdminCmsModal({
             )}
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="button button-primary" disabled={saving}>
                 {saving
                   ? 'Guardando...'
                   : isEditingExisting
@@ -660,7 +656,7 @@ export function AdminCmsModal({
               {isEditingExisting && (
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="button button-ghost"
                   onClick={() => {
                     setDraft(createEmptyProduct(selectedCategory));
                     setIsEditingExisting(false);
@@ -673,7 +669,6 @@ export function AdminCmsModal({
           </form>
         </div>
         </>}
-      </div>
-    </div>
+    </dialog>
   );
 }

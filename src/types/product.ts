@@ -111,7 +111,7 @@ export interface FilterState {
   onlyNew: boolean;
   selectedSizes: string[];
   selectedColors: string[];
-  maxPrice: number;
+  maxPrice: number | null;
   sortBy: SortOption;
 }
 

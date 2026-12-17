@@ -7,11 +7,6 @@ import type {
 } from '../types/product';
 import { DEFAULT_COLOR_PALETTE } from './variants';
 
-export const CATALOG_SIZE_FACETS = ['A4', 'A5', 'Oficio', 'Escolar', 'Pack / Set'] as const;
-export const CATALOG_COLOR_FACETS: ColorVariant[] = DEFAULT_COLOR_PALETTE;
-export const CATALOG_MIN_PRICE = 5;
-export const CATALOG_MAX_PRICE = 70;
-
 function pickColors(...ids: string[]): ColorVariant[] {
   return ids
     .map((id) => DEFAULT_COLOR_PALETTE.find((color) => color.id === id))

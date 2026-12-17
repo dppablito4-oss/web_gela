@@ -1,5 +1,4 @@
 import { CATEGORIES } from '../data/categories';
-import { DEMO_PRODUCTS } from '../data/demoCatalog';
 import { UNHEVAL_AREAS, UNHEVAL_EXAM_MODALITIES, UNHEVAL_EXAM_YEARS } from '../data/services';
 import CountUp from './reactbits/CountUp';
 import { StoreIcon, type StoreIconName } from './StoreIcon';
@@ -13,13 +12,6 @@ interface StatCardMeta {
 }
 
 const STORE_STATS: StatCardMeta[] = [
-  {
-    id: 'catalog-items',
-    icon: 'package',
-    value: DEMO_PRODUCTS.length,
-    label: 'Artículos en catálogo',
-    detail: 'Útiles, cuadernos, papel bond y oficina',
-  },
   {
     id: 'catalog-categories',
     icon: 'layoutGrid',
@@ -43,7 +35,17 @@ const STORE_STATS: StatCardMeta[] = [
   },
 ];
 
-export function StatsStrip() {
+export function StatsStrip({ productCount }: { productCount: number }) {
+  const stats: StatCardMeta[] = [
+    {
+      id: 'catalog-items',
+      icon: 'package',
+      value: productCount,
+      label: 'Artículos en catálogo',
+      detail: 'Útiles, cuadernos, papel bond y oficina',
+    },
+    ...STORE_STATS,
+  ];
   return (
     <section className="stats-strip" aria-labelledby="stats-heading">
       <div className="container">
@@ -51,7 +53,7 @@ export function StatsStrip() {
           Resumen del catálogo y exámenes disponibles en Copias Gela
         </h2>
         <ul className="stats-grid">
-          {STORE_STATS.map((stat) => (
+          {stats.map((stat) => (
             <li key={stat.id} className="stat-card">
               <div className="stat-card-top">
                 <span className="stat-card-icon" aria-hidden="true">

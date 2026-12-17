@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
-import {
-  CATALOG_COLOR_FACETS,
-  CATALOG_MAX_PRICE,
-  CATALOG_MIN_PRICE,
-  CATALOG_SIZE_FACETS,
-} from '../data/demoCatalog';
-import type { FilterState } from '../types/product';
+import type { ColorVariant, FilterState } from '../types/product';
 import { formatPrice } from '../utils/formatPrice';
 import { StoreIcon } from './StoreIcon';
 
@@ -15,10 +9,13 @@ interface FacetedFiltersSidebarProps {
   resultsCount: number;
   activeFacetCount: number;
   isMobileOpen: boolean;
+  sizeFacets: string[];
+  colorFacets: ColorVariant[];
+  priceCeiling: number;
   onCloseMobile: () => void;
   onToggleSize: (size: string) => void;
   onToggleColor: (colorId: string) => void;
-  onMaxPriceChange: (maxPrice: number) => void;
+  onMaxPriceChange: (maxPrice: number | null) => void;
   onReset: () => void;
 }
 
@@ -29,6 +26,9 @@ export function FacetedFiltersSidebar({
   resultsCount,
   activeFacetCount,
   isMobileOpen,
+  sizeFacets,
+  colorFacets,
+  priceCeiling,
   onCloseMobile,
   onToggleSize,
   onToggleColor,
@@ -55,8 +55,8 @@ export function FacetedFiltersSidebar({
     setOpenGroups((prev) => ({ ...prev, [group]: !prev[group] }));
   };
 
-  const priceProgress =
-    ((filters.maxPrice - CATALOG_MIN_PRICE) / (CATALOG_MAX_PRICE - CATALOG_MIN_PRICE)) * 100;
+  const sliderPrice = Math.min(filters.maxPrice ?? priceCeiling, priceCeiling);
+  const priceProgress = (sliderPrice / priceCeiling) * 100;
 
   return (
     <>
@@ -124,7 +124,7 @@ export function FacetedFiltersSidebar({
         </div>
 
         {/* Grupo 1: Tamaño y formato */}
-        <div className="facet-group">
+        <div className="facet-group" hidden={sizeFacets.length === 0}>
           <button
             type="button"
             className="facet-group-trigger"
@@ -142,7 +142,7 @@ export function FacetedFiltersSidebar({
           {openGroups.size && (
             <div className="facet-group-panel">
               <div className="facet-size-list" role="group" aria-label="Filtrar por tamaño o formato">
-                {CATALOG_SIZE_FACETS.map((size) => {
+                {sizeFacets.map((size) => {
                   const selected = filters.selectedSizes.includes(size);
                   return (
                     <button
@@ -163,7 +163,7 @@ export function FacetedFiltersSidebar({
         </div>
 
         {/* Grupo 2: Muestras de color */}
-        <div className="facet-group">
+        <div className="facet-group" hidden={colorFacets.length === 0}>
           <button
             type="button"
             className="facet-group-trigger"
@@ -181,7 +181,7 @@ export function FacetedFiltersSidebar({
           {openGroups.color && (
             <div className="facet-group-panel">
               <div className="facet-swatches-grid" role="group" aria-label="Filtrar por color">
-                {CATALOG_COLOR_FACETS.map((color) => {
+                {colorFacets.map((color) => {
                   const selected = filters.selectedColors.includes(color.id);
                   const darkCheck = LIGHT_SWATCH_IDS.has(color.id);
                   return (
@@ -230,10 +230,10 @@ export function FacetedFiltersSidebar({
           {openGroups.price && (
             <div className="facet-group-panel">
               <div className="facet-price-readout">
-                <span>Desde {formatPrice(CATALOG_MIN_PRICE)}</span>
+                <span>Desde {formatPrice(0)}</span>
                 <strong>
-                  {filters.maxPrice >= CATALOG_MAX_PRICE
-                    ? `Hasta ${formatPrice(CATALOG_MAX_PRICE)}+`
+                  {filters.maxPrice === null
+                    ? 'Cualquier precio'
                     : `Hasta ${formatPrice(filters.maxPrice)}`}
                 </strong>
               </div>
@@ -244,19 +244,21 @@ export function FacetedFiltersSidebar({
               <input
                 id="facet-price-slider"
                 type="range"
-                min={CATALOG_MIN_PRICE}
-                max={CATALOG_MAX_PRICE}
+                min={0}
+                max={priceCeiling}
                 step={1}
-                value={filters.maxPrice}
+                value={sliderPrice}
                 className="facet-range-slider"
                 style={{ '--range-pct': `${priceProgress}%` } as React.CSSProperties}
-                onChange={(event) => onMaxPriceChange(Number(event.currentTarget.value))}
+                onChange={(event) => {
+                  const value = event.currentTarget.valueAsNumber;
+                  onMaxPriceChange(value === priceCeiling ? null : value);
+                }}
               />
 
               <div className="facet-price-bounds" aria-hidden="true">
-                <span>{formatPrice(CATALOG_MIN_PRICE)}</span>
-                <span>{formatPrice(35)}</span>
-                <span>{formatPrice(CATALOG_MAX_PRICE)}</span>
+                <span>{formatPrice(0)}</span>
+                <span>{formatPrice(priceCeiling)}</span>
               </div>
             </div>
           )}
@@ -279,6 +281,7 @@ export function FacetedFiltersSidebar({
 
 interface ActiveFilterChipsProps {
   filters: FilterState;
+  colorFacets: ColorVariant[];
   onClearSearch: () => void;
   onClearCategory: () => void;
   onClearNew: () => void;
@@ -292,6 +295,7 @@ interface ActiveFilterChipsProps {
 
 export function ActiveFilterChips({
   filters,
+  colorFacets,
   onClearSearch,
   onClearCategory,
   onClearNew,
@@ -358,7 +362,7 @@ export function ActiveFilterChips({
   }
 
   for (const colorId of filters.selectedColors) {
-    const color = CATALOG_COLOR_FACETS.find((c) => c.id === colorId);
+    const color = colorFacets.find((c) => c.id === colorId);
     chips.push({
       key: `color-${colorId}`,
       label: `Color: ${color?.name ?? colorId}`,
@@ -367,7 +371,7 @@ export function ActiveFilterChips({
     });
   }
 
-  if (filters.maxPrice < CATALOG_MAX_PRICE) {
+  if (filters.maxPrice !== null) {
     chips.push({
       key: 'max-price',
       label: `Hasta ${formatPrice(filters.maxPrice)}`,
